@@ -5,6 +5,7 @@ import { cleanStudentName } from '../../../shared/worksheet-exercises.ts';
 import { api, upload } from "../../api/client";
 import { msg } from "../../utils/errors";
 import { type Draft, type Answer, type Answers, type Q } from "../../models/forms";
+import { useIntegrityGuard } from "./useIntegrityGuard";
 export function useRunner(
   draft: Draft,
   slug: string | undefined,
@@ -13,9 +14,13 @@ export function useRunner(
 ) {
   const [answers, setAnswers] = useState<Answers>({}),
     [index, go] = useState(requiresStudentName ? -1 : 0),
-    [operation, setOperation] = useState<"" | "upload" | "submit">(""),
+    [operation, setOperation] = useState<"" | "upload" | "submit" | "abandon">(""),
     [error, setError] = useState(""),
     [done, finish] = useState(false),
+    [abandoned, setAbandoned] = useState(false),
+    [integrityBlocked, setIntegrityBlocked] = useState(false),
+    [reviewing, setReviewing] = useState(false),
+    [fromReview, setFromReview] = useState(false),
     [names, setNames] = useState<Record<string, string>>({}),
     [studentName, setStudentName] = useState('');
   const [token] = useState(() => crypto.randomUUID()),
@@ -24,9 +29,19 @@ export function useRunner(
   const busy = operation !== "";
   const list: Q[] = visible(draft.questions, answers),
     q = list[index];
+  const guard = useIntegrityGuard({
+    enabled:
+      Boolean(slug) &&
+      requiresStudentName &&
+      index >= 0 &&
+      !done &&
+      !integrityBlocked &&
+      !busy,
+    onExceeded: (losses) => void abandon(losses),
+  });
   useEffect(() => {
     focus.current?.focus();
-  }, [index, done]);
+  }, [index, done, integrityBlocked]);
   const image = (id: string) =>
     slug
       ? "/api/public/" + slug + "/media/" + version + "/" + id
@@ -68,7 +83,32 @@ export function useRunner(
       return;
     }
     if (index < list.length - 1) {
+      if (fromReview) {
+        setFromReview(false);
+        setReviewing(true);
+        return;
+      }
       go(index + 1);
+      return;
+    }
+    if (requiresStudentName) {
+      setError("");
+      setFromReview(false);
+      setReviewing(true);
+      return;
+    }
+    await submit();
+  }
+  async function submit() {
+    if (lock.current) return;
+    setFromReview(false);
+    const current = visible(draft.questions, answers);
+    const missing = current.findIndex((item: Q) => item.type !== "info" && answerError(item, answers[item.id]));
+    if (missing >= 0) {
+      const issue = answerError(current[missing], answers[current[missing].id]);
+      setReviewing(false);
+      go(missing);
+      setError(issue ?? "");
       return;
     }
     lock.current = true;
@@ -79,9 +119,20 @@ export function useRunner(
           token,
           version,
           answers,
-          ...(requiresStudentName ? { studentName: cleanStudentName(studentName) } : {}),
+          ...(requiresStudentName
+            ? {
+                studentName: cleanStudentName(studentName),
+                focusLosses: guard.losses,
+              }
+            : {}),
         });
-      toast.success(slug ? "Respuesta enviada." : "Vista previa completada.");
+      toast.success(
+        slug
+          ? requiresStudentName
+            ? "Ficha enviada."
+            : "Respuesta enviada."
+          : "Vista previa completada.",
+      );
       finish(true);
     } catch (e) {
       setError(msg(e));
@@ -89,6 +140,44 @@ export function useRunner(
       lock.current = false;
       setOperation("");
     }
+  }
+  async function abandon(losses: number) {
+    if (lock.current) return;
+    lock.current = true;
+    setError("");
+    setReviewing(false);
+    setFromReview(false);
+    setIntegrityBlocked(true);
+    setOperation("abandon");
+    try {
+      if (slug)
+        await api("/public/" + slug + "/abandon", "POST", {
+          token,
+          version,
+          focusLosses: losses,
+          studentName: cleanStudentName(studentName),
+        });
+      setAbandoned(true);
+      finish(true);
+      toast.error("La ficha se envió vacía por salir repetidamente.");
+    } catch (e) {
+      setError(msg(e));
+    } finally {
+      lock.current = false;
+      setOperation("");
+    }
+  }
+  function editStep(at: number) {
+    setError("");
+    setFromReview(true);
+    setReviewing(false);
+    go(at);
+  }
+  function backToLast() {
+    setError("");
+    setFromReview(false);
+    setReviewing(false);
+    go(Math.max(0, list.length - 1));
   }
   async function uploadFile(file: File | undefined) {
     if (!file || lock.current || !q) return;
@@ -115,6 +204,7 @@ export function useRunner(
   function previous() {
     if (lock.current || index <= (requiresStudentName ? -1 : 0)) return;
     setError("");
+    setFromReview(false);
     go(index - 1);
   }
   return {
@@ -126,6 +216,14 @@ export function useRunner(
     operation,
     error,
     done,
+    abandoned,
+    integrityBlocked,
+    integrityWarning: guard.warning,
+    dismissIntegrityWarning: guard.dismissWarning,
+    focusLosses: guard.losses,
+    abandon,
+    reviewing,
+    fromReview,
     names,
     focus,
     list,
@@ -133,6 +231,9 @@ export function useRunner(
     image,
     update,
     advance,
+    submit,
+    editStep,
+    backToLast,
     studentName,
     updateStudentName: (name: string) => { setStudentName(name); setError(''); },
   };

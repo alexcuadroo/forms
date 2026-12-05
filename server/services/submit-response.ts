@@ -7,9 +7,12 @@ import { uuid, questionVisible, answerError } from "../../shared/forms.ts";
 import { cleanStudentName } from '../../shared/worksheet-exercises.ts';
 import { discard } from "../services/file-lifecycle.ts";
 import { published } from "../repositories/forms.ts";
-export async function submitResponse(slug: string, input: { token: string; version: number; answers: Answers; studentName?: unknown }) {
+export async function submitResponse(slug: string, input: { token: string; version: number; answers: Answers; studentName?: unknown; focusLosses?: unknown }) {
   if (!input || typeof input !== 'object') fail(400, 'Envío inválido.');
   const { token, version, answers } = input;
+  const focusLosses = Number.isInteger(input.focusLosses)
+    ? Math.min(999, Math.max(0, input.focusLosses as number))
+    : 0;
   if (
     !uuid(token) ||
     !Number.isInteger(version) ||
@@ -44,7 +47,7 @@ export async function submitResponse(slug: string, input: { token: string; versi
       if (err) fail(400, err);
       if (val !== undefined && val !== "") clean[q.id] = val;
     }
-    await insertResponse(db, token, f.id, version, clean, studentName);
+    await insertResponse(db, token, f.id, version, clean, studentName, focusLosses);
     for (const q of v.body.questions.filter(
       (q) => q.type === "file" && clean[q.id],
     )) {

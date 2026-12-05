@@ -73,24 +73,34 @@ export function useEditor(form: Form, back: () => void) {
       if (!publish) {
         save(f);
         set(f.draft);
-        toast.success("Borrador guardado.");
+        toast.success(form.kind === 'worksheet' ? "Borrador de la ficha guardado." : "Borrador guardado.");
         return;
       }
       back();
-      const notice = toast.success("Formulario publicado.");
+      const notice = toast.success(form.kind === 'worksheet' ? "Ficha publicada." : "Formulario publicado.");
       if (f.slug) {
         const link = new URL("/" + f.slug, location.origin).href;
         try {
           await navigator.clipboard.writeText(link);
-          toast.success("Formulario publicado. Enlace copiado.", {
-            id: notice,
-            description: link,
-          });
+          toast.success(
+            form.kind === 'worksheet'
+              ? "Ficha publicada. Enlace copiado."
+              : "Formulario publicado. Enlace copiado.",
+            {
+              id: notice,
+              description: link,
+            },
+          );
         } catch {
-          toast.warning("Formulario publicado. No se pudo copiar el enlace.", {
-            id: notice,
-            description: "Usá «Copiar enlace» en el panel.",
-          });
+          toast.warning(
+            form.kind === 'worksheet'
+              ? "Ficha publicada. No se pudo copiar el enlace."
+              : "Formulario publicado. No se pudo copiar el enlace.",
+            {
+              id: notice,
+              description: "Usá «Copiar enlace» en el panel.",
+            },
+          );
         }
       }
     } catch (e) {

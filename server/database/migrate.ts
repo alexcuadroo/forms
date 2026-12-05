@@ -12,6 +12,8 @@ CREATE INDEX IF NOT EXISTS responses_form ON responses(form);
 CREATE TABLE IF NOT EXISTS trash(id uuid PRIMARY KEY);
 ALTER TABLE forms ADD COLUMN IF NOT EXISTS kind text NOT NULL DEFAULT 'form' CHECK (kind IN ('form', 'worksheet'));
 ALTER TABLE responses ADD COLUMN IF NOT EXISTS student_name text;
+ALTER TABLE responses ADD COLUMN IF NOT EXISTS focus_losses int NOT NULL DEFAULT 0;
+ALTER TABLE responses ADD COLUMN IF NOT EXISTS abandoned boolean NOT NULL DEFAULT false;
 CREATE TABLE IF NOT EXISTS worksheet_imports(
   id uuid PRIMARY KEY,
   source text NOT NULL,

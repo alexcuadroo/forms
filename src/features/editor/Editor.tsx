@@ -38,13 +38,17 @@ export function Editor({ form, back }: { form: Form; back: () => void }) {
           </button>
           <button className="primary" onClick={() => void persist(true)}>
             <Send />
-            {operation === "Publicando…" ? operation : "Publicar"}
+            {operation === "Publicando…"
+              ? operation
+              : worksheet
+                ? "Publicar ficha"
+                : "Publicar"}
           </button>
         </div>
       </div>
       <input
         className="editorTitle"
-        aria-label="Título del formulario"
+        aria-label={worksheet ? "Título de la ficha" : "Título del formulario"}
         value={d.title}
         onChange={(e) => patch({ title: e.target.value })}
       />
@@ -61,7 +65,7 @@ export function Editor({ form, back }: { form: Form; back: () => void }) {
             onClick={() => view(name)}
           >
             <Icon />
-            {name}
+            {worksheet && name === "Preguntas" ? "Bloques" : name}
           </button>
         ))}
       </nav>
@@ -84,7 +88,7 @@ export function Editor({ form, back }: { form: Form; back: () => void }) {
       ) : (
         <div className="editGrid">
           <aside className="card question-panel" aria-label="Preguntas">
-            <h3>Preguntas <span>{d.questions.length}</span></h3>
+            <h3>{worksheet ? "Bloques" : "Preguntas"} <span>{d.questions.length}</span></h3>
             <div className="question-list">
               {d.questions.map((p, i) => (
                 <button
@@ -106,13 +110,13 @@ export function Editor({ form, back }: { form: Form; back: () => void }) {
               }
             >
               <Plus />
-              Añadir pregunta
+              {worksheet ? "Añadir bloque" : "Añadir pregunta"}
             </button>
           </aside>
           {q ? (
             <article key={q.id} className="card fields">
               <div className="bar">
-                <h2>Pregunta {at + 1}</h2>
+                <h2>{worksheet ? "Bloque" : "Pregunta"} {at + 1}</h2>
                 <div className="actions">
                   {([
                     [ArrowUp, "Subir", () => move(-1), at === 0],
@@ -155,10 +159,10 @@ export function Editor({ form, back }: { form: Form; back: () => void }) {
                 </div>
               </div>
               <label>
-                Pregunta
+                {worksheet ? "Título del bloque" : "Pregunta"}
                 <input
                   value={q.title}
-                  placeholder="¿Qué te gustaría preguntar?"
+                  placeholder={worksheet ? "Título o consigna del bloque" : "¿Qué te gustaría preguntar?"}
                   onChange={(e) => edit({ title: e.target.value })}
                 />
               </label>
@@ -170,7 +174,7 @@ export function Editor({ form, back }: { form: Form; back: () => void }) {
                 />
               </label>
               <label className="response-type">
-                Tipo de respuesta
+                {worksheet ? "Tipo de bloque" : "Tipo de respuesta"}
                 <select
                   value={q.type}
                   disabled={q.type === 'exercise'}
@@ -237,10 +241,10 @@ export function Editor({ form, back }: { form: Form; back: () => void }) {
             </article>
           ) : (
             <article className="card">
-              <h2>Primera pregunta</h2>
+              <h2>{worksheet ? "Primer bloque" : "Primera pregunta"}</h2>
               <button onClick={() => replace([question()])}>
                 <Plus />
-                Añadir pregunta
+                {worksheet ? "Añadir bloque" : "Añadir pregunta"}
               </button>
             </article>
           )}

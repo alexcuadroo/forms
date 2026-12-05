@@ -72,7 +72,29 @@ export function Results({
                 {new Date(r.created).toLocaleString("es-UY")} · Versión{" "}
                 {r.version}
                 {!!r.score?.total && ` · ${r.score.correct}/${r.score.total} aciertos`}
+                {!!r.focus_losses && (
+                  <span className="response-flag">
+                    {r.focus_losses} {r.focus_losses === 1 ? "salida" : "salidas"}
+                  </span>
+                )}
+                {r.abandoned && (
+                  <span className="response-flag danger">Enviada vacía</span>
+                )}
               </summary>
+              {r.abandoned && (
+                <p className="response-integrity" role="note">
+                  La ficha se cerró automáticamente por salir de la pestaña
+                  repetidamente. Esta entrega no contiene respuestas.
+                </p>
+              )}
+              {!r.abandoned && !!r.focus_losses && (
+                <p className="response-integrity" role="note">
+                  Se {r.focus_losses === 1 ? "registró" : "registraron"}{" "}
+                  {r.focus_losses}{" "}
+                  {r.focus_losses === 1 ? "salida" : "salidas"} de la pestaña
+                  durante la actividad.
+                </p>
+              )}
               {data.versions
                 .find((v) => v.version === r.version)
                 ?.body.questions.filter((q) => Object.hasOwn(r.answers, q.id) || Boolean(r.score && Object.hasOwn(r.score.scores, q.id)))

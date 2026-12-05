@@ -36,9 +36,25 @@ export async function listOwnedForms(owner: string, kind: FormKind) {
   return (
     await pool.query<{ fileBytes: number }>(
       `SELECT f.id, f.slug, f.closed, f.version, f.updated, f.kind, f.draft->>'title' AS title,
+              f.draft->'theme'->>'accent' AS accent,
               jsonb_array_length(f.draft->'questions') AS questions,
               (SELECT count(*) FROM responses r WHERE r.form=f.id)::int AS responses,
-              (SELECT COALESCE(sum(bytes), 0) FROM files WHERE form=f.id)::float8 AS "fileBytes"
+              (SELECT COALESCE(sum(bytes), 0) FROM files WHERE form=f.id)::float8 AS "fileBytes",
+              (SELECT jsonb_build_object(
+                        'info', count(*) FILTER (WHERE q->>'type' = 'info'),
+                        'long', count(*) FILTER (WHERE q->>'type' = 'long'),
+                        'short', count(*) FILTER (WHERE q->>'type' = 'short'),
+                        'bool', count(*) FILTER (WHERE q->>'type' = 'bool'),
+                        'choice', count(*) FILTER (WHERE q->>'type' IN ('single', 'multi', 'select')),
+                        'file', count(*) FILTER (WHERE q->>'type' = 'file'),
+                        'exercise', count(*) FILTER (WHERE q->>'type' = 'exercise'),
+                        'wordSearch', count(*) FILTER (WHERE q->>'type' = 'exercise' AND q->'exercise'->>'kind' = 'word_search'),
+                        'crossword', count(*) FILTER (WHERE q->>'type' = 'exercise' AND q->'exercise'->>'kind' = 'crossword'),
+                        'fillBlanks', count(*) FILTER (WHERE q->>'type' = 'exercise' AND q->'exercise'->>'kind' = 'fill_blanks'),
+                        'matchColumns', count(*) FILTER (WHERE q->>'type' = 'exercise' AND q->'exercise'->>'kind' = 'match_columns'),
+                        'sentenceOrder', count(*) FILTER (WHERE q->>'type' = 'exercise' AND q->'exercise'->>'kind' = 'sentence_order')
+                      )
+               FROM jsonb_array_elements(f.draft->'questions') q) AS blocks
        FROM forms f WHERE owner=$1 AND f.kind=$2
        AND NOT EXISTS (SELECT 1 FROM worksheet_imports WHERE form_id=f.id AND NOT complete)
        ORDER BY updated DESC`,

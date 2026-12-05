@@ -10,13 +10,23 @@ export function createCsvExport(data: ResultsData | undefined) {
     );
     const table = [
       [
-        ...(data.kind === 'worksheet' ? ['Estudiante', 'Aciertos', 'Total corregible'] : []),
+        ...(data.kind === 'worksheet'
+          ? ['Estudiante', 'Aciertos', 'Total corregible', 'Salidas de pestaña', 'Estado']
+          : []),
         "Fecha",
         "Versión",
         ...cols.map((c) => "v" + c.version + " · " + c.q.title),
       ],
       ...data.rows.map((r) => [
-        ...(data.kind === 'worksheet' ? [r.student_name ?? '', r.score?.total ? String(r.score.correct) : '', r.score?.total ? String(r.score.total) : ''] : []),
+        ...(data.kind === 'worksheet'
+          ? [
+              r.student_name ?? '',
+              r.score?.total ? String(r.score.correct) : '',
+              r.score?.total ? String(r.score.total) : '',
+              String(r.focus_losses ?? 0),
+              r.abandoned ? 'Enviada vacía' : 'Enviada',
+            ]
+          : []),
         r.created,
         String(r.version),
         ...cols.map(({ version, q }) => {

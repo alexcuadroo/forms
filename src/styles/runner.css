@@ -219,6 +219,574 @@
   border-radius: 16px;
   margin-top: 15px;
 }
+
+/* Worksheet runner: a paper sheet on the teacher's chosen background. */
+.runner-worksheet {
+  justify-content: flex-start;
+}
+.runner-worksheet header {
+  width: min(100%, 820px);
+  margin-inline: auto;
+}
+.runner-doc-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.runner-student {
+  flex-shrink: 0;
+  max-width: 230px;
+  overflow: hidden;
+  padding: 4px 10px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.85;
+}
+.runner-progress {
+  width: min(100%, 820px);
+  margin: 6px auto 0;
+}
+.runner-progress-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12.5px;
+  font-weight: 650;
+}
+.runner-step-track {
+  display: grid;
+  grid-template-columns: repeat(var(--steps), minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 8px;
+}
+.runner-step-track span {
+  height: 6px;
+  border-radius: 3px;
+  background: color-mix(in srgb, currentColor 18%, transparent);
+}
+.runner-step-track span.done,
+.runner-step-track span.current { background: var(--accent); }
+.runner-step-track span.current {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.runner-progress > progress {
+  width: 100%;
+  margin-top: 8px;
+  accent-color: var(--accent);
+}
+.runner-worksheet section {
+  position: relative;
+  width: min(100%, 820px);
+  margin: 18px auto 40px;
+  padding: clamp(22px, 4vw, 44px);
+  border: 1px solid rgba(34, 49, 44, 0.14);
+  border-top: 4px solid var(--accent);
+  border-radius: 16px;
+  background: #fffdf7f5;
+  color: #22312c;
+  box-shadow: 0 30px 60px -42px rgba(20, 40, 30, 0.7);
+}
+.runner-worksheet .worksheet-step,
+.runner-worksheet .worksheet-review { min-height: 26rem; }
+.runner-worksheet .worksheet-cover { min-height: 0; }
+.runner-worksheet .worksheet-step h1 {
+  font-size: clamp(27px, 3.6vw, 42px);
+  line-height: 1.12;
+}
+.runner-worksheet .worksheet-step.is-reading h1 {
+  margin-bottom: 0;
+  font-size: clamp(23px, 3vw, 34px);
+}
+.runner-worksheet .question-kind {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, #fff);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 8%, #fff);
+  color: #2d4a3b;
+  font-size: 12px;
+  font-weight: 650;
+}
+.runner-worksheet .question-required {
+  border: 0;
+  padding: 0;
+  color: #68776d;
+  font-size: 12px;
+}
+.runner .worksheet-reading-body {
+  margin-top: 18px;
+  padding: 18px 20px;
+  border: 1px solid #e7e2d3;
+  border-inline-start: 3px solid var(--accent);
+  border-radius: 0 9px 9px 0;
+  background: #f8f5e9;
+  color: #33443b;
+  font-size: 16.5px;
+  line-height: 1.75;
+}
+.runner-worksheet .worksheet-context {
+  line-height: 1.7;
+}
+.runner-worksheet .answer-fieldset {
+  margin-top: 24px;
+}
+.runner-worksheet input.line {
+  border-bottom-width: 1.5px;
+  font-size: 19px;
+}
+.runner-worksheet textarea.line {
+  min-height: 9.5rem;
+  padding: 13px 15px;
+  border: 1.5px solid #c4cec0;
+  border-radius: 10px;
+  background: #fff;
+  color: #22312c;
+  font-size: 17px;
+  line-height: 1.6;
+  resize: vertical;
+}
+.runner-worksheet .answer-choice {
+  border-color: #c6d0c1;
+  background: #fff;
+}
+.runner-worksheet .answer-choice.selected {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, #fff);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.runner-worksheet .upload {
+  border: 1.5px dashed #b9c5b6;
+  background: #fbfaf4;
+}
+.runner-worksheet .actions {
+  align-items: center;
+}
+.runner-worksheet .actions .primary {
+  min-width: 150px;
+}
+.worksheet-cover-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.worksheet-cover-meta span {
+  padding: 4px 9px;
+  border: 1px solid #e0e3d7;
+  border-radius: 999px;
+  background: #f6f3e7;
+  color: #5f6d64;
+  font-size: 11.5px;
+  font-weight: 650;
+}
+.worksheet-cover h1 {
+  margin: 0;
+  font-size: clamp(31px, 4.4vw, 48px);
+  line-height: 1.08;
+}
+.worksheet-cover-chips { margin: 18px 0 28px; }
+.runner .worksheet-identification {
+  gap: 10px;
+  margin-top: 0;
+  padding-top: 24px;
+  border-top: 1px solid #e7e5d9;
+}
+.worksheet-identification label > span {
+  color: #33443b;
+  font-size: 14px;
+  font-weight: 650;
+}
+.worksheet-name-input {
+  width: 100%;
+  margin-top: 2px;
+  padding: 12px 14px;
+  border: 1.5px solid #b9c5b6;
+  border-radius: 10px;
+  background: #fff;
+  color: #22312c;
+  font-size: 18px;
+}
+.worksheet-name-input::placeholder { color: #94a097; }
+.runner .worksheet-identification small {
+  color: #6b7a70;
+  font-size: 12.5px;
+}
+.runner .worksheet-identification .actions {
+  margin-top: 6px;
+}
+.review-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 15px;
+  margin-bottom: 22px;
+}
+.review-mark {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 52px;
+  height: 52px;
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--accent) 12%, #fff);
+  color: var(--accent);
+}
+.review-mark svg { width: 27px; height: 27px; }
+.review-heading h1 {
+  margin: 0 0 6px;
+  font-size: clamp(26px, 3.2vw, 38px);
+}
+.review-heading p {
+  margin: 0;
+  color: #5f6d64;
+  line-height: 1.55;
+}
+.review-pending {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border: 1px solid #e5cf9f;
+  border-radius: 10px;
+  background: #fffaf0;
+  color: #6f551d;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.review-pending svg { width: 18px; height: 18px; flex-shrink: 0; margin-top: 1px; }
+.review-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.review-list li {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 13px 14px;
+  border: 1px solid #e2e5da;
+  border-radius: 10px;
+  background: #fbfaf4;
+}
+.review-list li.is-pending {
+  border-color: #e2c08d;
+  background: #fffaf0;
+}
+.review-copy { min-width: 0; }
+.review-copy > span {
+  display: block;
+  margin-bottom: 3px;
+  color: #718076;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.review-copy strong {
+  display: block;
+  font-size: 14.5px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.review-copy p {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin: 5px 0 0;
+  color: #4c5a51;
+  font-size: 13.5px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.review-copy p.is-empty {
+  color: #8a7a5e;
+  font-style: italic;
+}
+.review-list button {
+  flex-shrink: 0;
+  min-height: 36px;
+  padding: 6px 10px;
+  font-size: 12.5px;
+}
+.review-actions { margin-top: 22px; }
+.completion-note {
+  margin-top: 18px;
+  font-size: 13px;
+  opacity: 0.72;
+}
+.activity-image {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  margin: 22px 0 6px;
+}
+.activity-image-button {
+  position: relative;
+  display: block;
+  max-width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #d7ded1;
+  border-radius: 12px;
+  background: #f4f2e7;
+  box-shadow: 0 18px 36px -30px rgba(20, 40, 30, 0.55);
+  cursor: zoom-in;
+}
+.activity-image-button img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: min(52vh, 430px);
+  object-fit: contain;
+}
+.activity-image-button:hover { background: #eeecdf; }
+.activity-image-zoom {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(18, 32, 26, 0.82);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 650;
+  pointer-events: none;
+}
+.activity-image-zoom svg { width: 14px; height: 14px; }
+.activity-image figcaption {
+  color: #6b7a70;
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: center;
+}
+.image-zoom {
+  width: min(1040px, 96vw);
+  max-width: none;
+  max-height: 92dvh;
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 16px;
+  background: #0e1713;
+  color: #eef2ea;
+  box-shadow: 0 40px 100px rgba(0, 0, 0, 0.6);
+}
+.image-zoom::backdrop {
+  background: rgba(6, 12, 9, 0.82);
+  backdrop-filter: blur(4px);
+}
+.image-zoom-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  padding: 11px 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  background: #111d17;
+}
+.image-zoom-bar h2 {
+  margin: 0;
+  color: #eef2ea;
+  font: 650 16px/1.25 Inter, "Segoe UI", sans-serif;
+  letter-spacing: 0;
+}
+.image-zoom-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.runner .image-zoom button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 11px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.09);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+}
+.runner .image-zoom button svg { width: 16px; height: 16px; }
+.runner .image-zoom button:hover {
+  background: rgba(255, 255, 255, 0.17);
+  border-color: rgba(255, 255, 255, 0.36);
+}
+.runner .image-zoom button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.runner .image-zoom .image-zoom-close {
+  margin-inline-start: 4px;
+  border-color: rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.12);
+}
+.runner .image-zoom .image-zoom-close:hover { background: rgba(255, 255, 255, 0.2); }
+.image-zoom-controls output {
+  min-width: 54px;
+  padding: 0 2px;
+  color: #e7eee8;
+  font-size: 12px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.image-zoom-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: min(72dvh, 720px);
+  overflow: hidden;
+  background: radial-gradient(circle at center, #1b2a22, #0b120f 70%);
+  touch-action: none;
+}
+.image-zoom-stage.can-pan { cursor: grab; }
+.image-zoom-stage.is-dragging { cursor: grabbing; }
+.image-zoom-stage img {
+  display: block;
+  max-width: 92%;
+  max-height: 92%;
+  user-select: none;
+  -webkit-user-drag: none;
+  transform-origin: center;
+  will-change: transform;
+}
+.image-zoom-hint {
+  margin: 0;
+  padding: 9px 14px 11px;
+  color: #a9b6ac;
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: center;
+}
+.worksheet-integrity-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  color: #6b7a70;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.worksheet-integrity-note svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: #8a6a45;
+}
+.integrity-warning {
+  width: min(460px, calc(100% - 32px));
+  padding: 28px;
+  border: 1px solid #d8b28a;
+  border-radius: 18px;
+  background: #fffdf7;
+  color: #22312c;
+  box-shadow: 0 24px 80px rgba(27, 18, 10, 0.28);
+}
+.integrity-warning::backdrop {
+  background: rgba(24, 35, 30, 0.86);
+  backdrop-filter: blur(3px);
+}
+.integrity-warning-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 12px;
+  border-radius: 13px;
+  background: #fbe9d7;
+  color: #9c4a22;
+}
+.integrity-warning-mark svg { width: 26px; height: 26px; }
+.integrity-warning-count {
+  display: block;
+  margin-bottom: 5px;
+  color: #8a6a45;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.integrity-warning h2 {
+  margin: 0 0 10px;
+  color: #30241c;
+  font: 650 23px/1.2 Inter, "Segoe UI", sans-serif;
+  letter-spacing: -0.02em;
+}
+.integrity-warning p {
+  margin: 0 0 14px;
+  color: #4e5b52;
+  line-height: 1.6;
+}
+.integrity-warning .integrity-warning-danger {
+  padding: 11px 13px;
+  border: 1px solid #e6c5a8;
+  border-radius: 9px;
+  background: #fff3e8;
+  color: #7a3b19;
+  font-weight: 600;
+}
+.integrity-warning .actions {
+  justify-content: flex-end;
+  margin-top: 18px;
+}
+.integrity-blocked {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.integrity-blocked-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 10px;
+  border-radius: 50%;
+  background: #fbe9d7;
+  color: #9c4a22;
+}
+.integrity-blocked-mark svg { width: 32px; height: 32px; }
+.integrity-blocked p {
+  max-width: 48ch;
+  margin-inline: auto;
+  color: #5f6d64;
+}
+.integrity-blocked-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.integrity-blocked .actions { justify-content: center; }
+.completion-mark-alert {
+  background: #9c4a22;
+  color: #fff;
+}
+.runner-complete.is-abandoned h1 { color: #6b2e13; }
+@media (max-width: 760px) {
+  .runner-worksheet .runner-student { display: none; }
+  .runner-worksheet section { margin-block: 14px 28px; }
+}
 @media (max-width: 540px) {
   .runner header {
     flex-wrap: wrap;
@@ -236,4 +804,35 @@
   .runner .actions > .answer-hint {
     flex-basis: 100%;
   }
+  .runner-worksheet { padding: 14px; }
+  .runner-worksheet section {
+    margin-block: 12px 28px;
+    padding: 20px 16px;
+    border-radius: 14px;
+  }
+  .runner-worksheet .worksheet-step,
+  .runner-worksheet .worksheet-cover,
+  .runner-worksheet .worksheet-review { min-height: 0; }
+  .runner-worksheet .worksheet-reading-body { padding: 14px 15px; font-size: 16px; }
+  .runner-worksheet .actions .primary { min-width: 0; }
+  .review-list li { flex-direction: column; gap: 8px; }
+  .review-list button { align-self: flex-end; }
+  .activity-image-button img { max-height: 42vh; }
+  .image-zoom {
+    width: 100vw;
+    height: 100dvh;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+  }
+  .image-zoom-bar { padding: 9px 10px; }
+  .image-zoom-bar h2 { font-size: 14px; }
+  .image-zoom-controls { gap: 4px; }
+  .image-zoom-controls button span { display: none; }
+  .runner .image-zoom button {
+    width: 38px;
+    min-height: 36px;
+    padding: 0;
+  }
+  .image-zoom-stage { height: calc(100dvh - 132px); }
 }

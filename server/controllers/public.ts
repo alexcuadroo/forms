@@ -3,6 +3,7 @@ import { sendFile } from "./files.ts";
 import { getPublishedForm as getPublishedFormService } from "../services/get-published-form.ts";
 import { deleteUpload as deleteUploadService } from "../services/delete-upload.ts";
 import { submitResponse as submitResponseService } from "../services/submit-response.ts";
+import { abandonResponse as abandonResponseService } from "../services/abandon-response.ts";
 import {
   getPublicMedia as getPublicMediaService,
   uploadAnswer as uploadAnswerService,
@@ -62,4 +63,10 @@ export const submitResponse: RequestHandler<Record<string, string>> = async (
   res,
 ) => {
   res.json(await submitResponseService(req.params.slug, req.body));
+};
+export const abandonResponse: RequestHandler<Record<string, string>> = async (
+  req,
+  res,
+) => {
+  res.json(await abandonResponseService(req.params.slug, req.body));
 };

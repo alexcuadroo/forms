@@ -16,8 +16,20 @@ export function previousSubmission(db: Database, token: string) {
   return first<{ slug: string }>(db, "SELECT f.slug FROM responses r JOIN forms f ON f.id=r.form WHERE r.id=$1", [token]);
 }
 
-export function insertResponse(db: Database, token: string, form: string, version: number, answers: Answers, studentName?: string) {
-  return db.query("INSERT INTO responses(id,form,version,answers,student_name) VALUES($1,$2,$3,$4,$5)", [token, form, version, answers, studentName ?? null]);
+export function insertResponse(
+  db: Database,
+  token: string,
+  form: string,
+  version: number,
+  answers: Answers,
+  studentName?: string,
+  focusLosses = 0,
+  abandoned = false,
+) {
+  return db.query(
+    "INSERT INTO responses(id,form,version,answers,student_name,focus_losses,abandoned) VALUES($1,$2,$3,$4,$5,$6,$7)",
+    [token, form, version, answers, studentName ?? null, focusLosses, abandoned],
+  );
 }
 
 export function attachAnswerFile(db: Database, token: string, file: string, form: string, version: number, question: string) {

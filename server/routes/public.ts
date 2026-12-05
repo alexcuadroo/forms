@@ -8,3 +8,4 @@ router.get("/media/:version/:file", controllers.getPublicMedia);
 router.post("/upload/:version/:question/:token", raw, controllers.uploadAnswer);
 router.delete("/upload/:token/:file", controllers.deleteUpload);
 router.post("/responses", controllers.submitResponse);
+router.post("/abandon", controllers.abandonResponse);
