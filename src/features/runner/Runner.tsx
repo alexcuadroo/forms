@@ -87,7 +87,14 @@ export function Runner({
         "runner " +
         (slug ? "runner-protected " : "") +
         (mobile ? "mobile " : "") +
-        (worksheet ? "runner-worksheet" : "")
+        (worksheet ? "runner-worksheet" : "") +
+        (worksheet &&
+        index === -1 &&
+        !done &&
+        !reviewing &&
+        !integrityBlocked
+          ? " runner-cover-view"
+          : "")
       }
       onContextMenu={slug ? (e) => e.preventDefault() : undefined}
       onCopy={slug ? (e) => e.preventDefault() : undefined}

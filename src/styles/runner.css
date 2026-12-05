@@ -224,6 +224,15 @@
 .runner-worksheet {
   justify-content: flex-start;
 }
+.runner-worksheet > footer {
+  margin-top: auto;
+}
+.runner-worksheet.runner-cover-view .worksheet-cover {
+  margin-block: auto;
+}
+.runner-worksheet.runner-cover-view > footer {
+  margin-top: 0;
+}
 .runner-worksheet header {
   width: min(100%, 820px);
   margin-inline: auto;
