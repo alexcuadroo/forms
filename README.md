@@ -23,6 +23,7 @@ tipos y validación compartidos entre ambos. La arquitectura se describe en
 - [Node.js](https://nodejs.org/) 26.13.1 y [pnpm](https://pnpm.io/) 12.18.0
 - [React](https://react.dev/) 19, [Vite](https://vite.dev/) y TypeScript
 - [Express](https://expressjs.com/) 5 y PostgreSQL 17
+- [`@alexndh/auth`](https://www.npmjs.com/package/@alexndh/auth) para auth-v2
 - Pruebas con el runner nativo de Node
 
 ## Requisitos
@@ -44,7 +45,8 @@ Editá `.env` y ajustá como mínimo:
 
 - `DATABASE_URL`: conexión a tu PostgreSQL local.
 - `PUBLIC_ORIGIN`: origen desde el que abrís la aplicación.
-- `AUTH_URL`: servicio de autenticación para el panel privado.
+- `NEXT_PUBLIC_AUTH_URL`, `AUTH_INTERNAL_URL` y `AUTH_SERVICE_TOKEN`: datos de
+  auth-v2 para el panel privado.
 
 Iniciá la API y Vite en dos terminales:
 
@@ -59,9 +61,10 @@ pnpm dev
 Abrí `http://localhost:5173`. La API escucha en `http://localhost:3000` y Vite
 redirige `/api` hacia ella. Las migraciones se aplican al arrancar la API.
 
-El panel privado necesita un servicio compatible con el
-[contrato de autenticación](docs/auth.md). El formulario público funciona sin
-auth: se accede desde `http://localhost:5173/<slug>`.
+El panel privado se autentica contra
+[auth-v2](https://auth.edualex.uy) con el SDK `@alexndh/auth`; los detalles
+están en [docs/auth.md](docs/auth.md). El formulario público funciona sin auth:
+se accede desde `http://localhost:5173/<slug>`.
 
 ## Scripts
 
@@ -82,10 +85,13 @@ Para servir producción localmente, ejecutá `pnpm build` y luego `pnpm start`.
 | `PUBLIC_ORIGIN` | Origen público exacto, sin barra final. Se usa para validar el origen de las escrituras y construir la URL de login. |
 | `PORT` | Puerto de Express. Por defecto, `3000`. |
 | `UPLOAD_DIR` | Directorio persistente de archivos. Por defecto, `uploads`. |
-| `AUTH_URL` | Origen del servicio de autenticación, sin barra final. |
-| `AUTH_APP_SLUG` | Identificador de la aplicación en el servicio de auth. Por defecto, `forms`. |
-| `AUTH_ALLOWED_ROLES` | Roles con acceso al panel, separados por coma. Por defecto, `docente,admin`. |
+| `NEXT_PUBLIC_AUTH_URL` | Origen público de auth-v2, sin barra final. Se compila en el frontend. |
+| `AUTH_INTERNAL_URL` | URL interna de auth-v2 en la red privada. En el servidor tiene prioridad sobre la pública. |
+| `AUTH_APP_SLUG` | Slug de la aplicación en auth-v2. Por defecto, `forms`. |
+| `AUTH_SERVICE_TOKEN` | Token de servicio de esta app. Solo servidor; nunca llega al navegador. |
+| `AUTH_TIMEOUT_MS` | Timeout de las llamadas a auth-v2. Por defecto, `3000`. |
 | `FORMS_IMPORT_SECRET` | Secreto compartido con el backend de DeCabeza para habilitar la importación de fichas. |
+| `FORMS_IMPORT_ROLES` | Roles aceptados por la importación interna de fichas. Por defecto, `docente,admin`. |
 | `DATABASE_URL` | Cadena de conexión de PostgreSQL para ejecución directa. |
 | `VITE_APP_NAME` | Nombre visible del producto. Por defecto, `Forms`. Se aplica al compilar el frontend. |
 | `POSTGRES_PASSWORD` | Contraseña del administrador de PostgreSQL en Compose. |
@@ -96,9 +102,10 @@ Usá `.env.example` como plantilla.
 
 ## Autenticación
 
-El panel privado revalida la sesión y el acceso contra un servicio externo en
-cada petición. El contrato completo, los roles, los planes y las cuotas están en
-[docs/auth.md](docs/auth.md).
+El panel privado no tiene login propio. En cada petición valida la cookie
+compartida contra auth-v2: sin sesión redirige al login central, sin membresía
+muestra `/access-denied` y si el auth no responde falla cerrado con `503`. El
+detalle de variables, planes y cuotas está en [docs/auth.md](docs/auth.md).
 
 ## Despliegue con Docker Compose
 
@@ -106,8 +113,10 @@ cada petición. El contrato completo, los roles, los planes y las cuotas están 
 preparación del rol de base de datos. Antes de desplegar definí, como mínimo:
 
 ```bash
-PUBLIC_ORIGIN=https://forms.example.com
-AUTH_URL=https://auth.example.com
+PUBLIC_ORIGIN=https://forms.edualex.uy
+NEXT_PUBLIC_AUTH_URL=https://auth.edualex.uy
+AUTH_INTERNAL_URL=http://forms-auth:3000
+AUTH_SERVICE_TOKEN=<token de auth-v2/admin/apps>
 POSTGRES_PASSWORD=<contraseña aleatoria>
 FORMS_DB_PASSWORD=<otra contraseña aleatoria>
 ```
@@ -134,9 +143,9 @@ cambiá `FORMS_DB_PASSWORD` y volvé a desplegar.
 pnpm test
 ```
 
-Las pruebas de API sustituyen PostgreSQL y el servicio de auth por dobles
-locales. Recorren las capas reales de la API, pero no reemplazan una prueba de
-integración con PostgreSQL ni con un auth real.
+Las pruebas de API sustituyen PostgreSQL y auth-v2 por dobles locales. Recorren
+las capas reales de la API, pero no reemplazan una prueba de integración con
+PostgreSQL ni con auth-v2.
 
 ## Estructura
 

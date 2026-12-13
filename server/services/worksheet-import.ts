@@ -10,7 +10,7 @@ import { boundedText, isRecord } from '../../shared/worksheet-exercises.ts';
 import { tx, first } from '../database/connection.ts';
 import type { Database } from '../database/connection.ts';
 import { lockKey } from '../database/locks.ts';
-import { allowedRoles } from '../config.ts';
+import { importRoles } from '../config.ts';
 import { fail } from '../errors.ts';
 import { syncOwner } from '../repositories/owners.ts';
 import { insertForm } from '../repositories/form-writes.ts';
@@ -67,7 +67,7 @@ export async function importWorksheet(body: unknown) {
   const { source, actor, worksheet, copyId } = body;
   if (source.app !== 'decabeza' || !uuid(source.worksheetId) || !hash(source.snapshotHash) || (copyId !== undefined && !uuid(copyId))) fail(422, 'Origen de la ficha inválido.');
   if (!boundedText(actor.id, 200) || !actor.id.trim() || !boundedText(actor.role, 100) || !boundedText(actor.plan, 100)) fail(422, 'La cuenta del docente es inválida.');
-  if (!allowedRoles.includes(actor.role)) fail(403, 'Tu rol no puede importar fichas.');
+  if (!importRoles.includes(actor.role)) fail(403, 'Tu rol no puede importar fichas.');
   const snapshot = digest(canonicalJson({ schemaVersion: 1, worksheet }));
   if (snapshot !== source.snapshotHash) fail(422, 'El contenido de la ficha cambió.');
   const { draft, media } = buildDraft(worksheet);

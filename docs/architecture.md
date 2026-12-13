@@ -7,8 +7,10 @@ y Express en el servidor. `shared/` contiene el dominio puro que ambas usan.
 src/                         Frontend
   main.tsx                   Monta React, aplica el nombre y carga los estilos
   config.ts                  Nombre visible del producto
-  App.tsx                    Selecciona panel o formulario público
+  App.tsx                    Selecciona panel, acceso denegado o formulario público
   api/client.ts              Transporte HTTP y cargas binarias
+  lib/auth.ts                Login central y logout
+  features/auth/             Acceso denegado
   models/forms.ts            Tipos del cliente
   components/                Componentes compartidos
   hooks/                     Carga de recursos y cancelación
@@ -21,7 +23,8 @@ src/                         Frontend
   utils/                     Utilidades pequeñas
 server/                      API
   index.ts                   Migraciones, limpieza periódica y escucha
-  config.ts                  Origen público, auth y roles permitidos
+  config.ts                  Origen público y configuración de auth-v2
+  auth.ts                    Cliente del SDK, headers y logout central
   app.ts                     Compone Express sin iniciar procesos
   routes/                    Métodos, URL y middleware de cada ruta
   controllers/               Traduce HTTP a llamadas y respuestas

@@ -1,0 +1,48 @@
+.access-denied {
+  display: grid;
+  place-items: center;
+  min-height: calc(100vh - 70px);
+  text-align: center;
+}
+.access-denied-card {
+  max-width: 560px;
+  padding: 42px 32px;
+  border: 1px solid #d5dbd3;
+  border-radius: 16px;
+  background: #fff;
+}
+.access-denied-card .mark {
+  width: 54px;
+  height: 54px;
+  margin: 0 auto 22px;
+}
+.access-denied-card .mark svg {
+  width: 26px;
+  height: 26px;
+}
+.access-denied-card h1 {
+  font-size: clamp(34px, 4vw, 48px);
+  margin: 0 0 12px;
+}
+.access-denied-card p {
+  margin: 0 auto;
+  max-width: 46ch;
+  color: #58665e;
+  line-height: 1.65;
+}
+.access-denied-card .primary {
+  display: inline-flex;
+  margin-top: 24px;
+  padding: 12px 18px;
+  border-radius: 8px;
+  text-decoration: none;
+  font-weight: 650;
+}
+.profile .logout {
+  border-radius: 50%;
+  padding: 8px;
+  color: #58665e;
+}
+.profile .logout:hover {
+  color: #202e29;
+}

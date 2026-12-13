@@ -15,7 +15,8 @@ cp .env.example .env
 ```
 
 En Windows, usá `Copy-Item .env.example .env`. Completá `DATABASE_URL`,
-`PUBLIC_ORIGIN` y `AUTH_URL`. Para levantar el proyecto:
+`PUBLIC_ORIGIN`, `NEXT_PUBLIC_AUTH_URL`, `AUTH_INTERNAL_URL` y
+`AUTH_SERVICE_TOKEN`. Para levantar el proyecto:
 
 ```bash
 pnpm dev:api
@@ -25,7 +26,7 @@ pnpm dev:api
 pnpm dev
 ```
 
-El contrato del servicio de autenticación está en
+La integración con auth-v2 está documentada en
 [docs/auth.md](docs/auth.md). Las pruebas no necesitan un auth real.
 
 ## Antes de abrir un pull request

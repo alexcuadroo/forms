@@ -12,7 +12,9 @@ RUN --mount=type=cache,id=forms-pnpm,target=/pnpm/store,sharing=locked \
 
 FROM dependencies AS build
 ARG VITE_APP_NAME=Forms
+ARG NEXT_PUBLIC_AUTH_URL=https://auth.edualex.uy
 ENV VITE_APP_NAME=$VITE_APP_NAME
+ENV NEXT_PUBLIC_AUTH_URL=$NEXT_PUBLIC_AUTH_URL
 RUN --mount=type=cache,id=forms-pnpm,target=/pnpm/store,sharing=locked \
     pnpm install --frozen-lockfile --store-dir=/pnpm/store
 COPY tsconfig.json vite.config.ts index.html ./
@@ -36,4 +38,4 @@ USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
     CMD ["node", "-e", "fetch('http://127.0.0.1:' + (process.env.PORT || 3000) + '/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
-CMD ["node","server/index.ts"]
+CMD ["node","--conditions=react-server","server/index.ts"]

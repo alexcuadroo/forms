@@ -4,7 +4,7 @@ import { once } from "node:events";
 import { createHash, randomUUID } from "node:crypto";
 import { createApp } from "../server/app.ts";
 import { pool } from "../server/database/connection.ts";
-import { auth, origin } from "../server/config.ts";
+import { origin } from "../server/config.ts";
 import { blank, question } from "../shared/forms.ts";
 import type { FormRow } from "../server/models/entities.ts";
 import { canonicalJson } from '../shared/worksheet-contract.ts';
@@ -18,8 +18,62 @@ test("API conserva autenticación, publicación, resultados y reglas de borrado"
   const statements: string[] = [];
   const imports = new Map<string, { id: string; form_id: string | null; complete: boolean; media: object }>();
   const submissions = new Map<string, { id: string; form: string; version: number; answers: object; student_name: string | null }>();
-  const user = { id: "teacher", role: "docente", name: "Docente", plan: "pro" };
+  const user = {
+    id: "teacher",
+    name: "Docente",
+    email: "docente@example.com",
+    username: null,
+    image: null,
+  };
   let authenticated = true;
+  let allowed = true;
+  let authDown = false;
+  let forwardedCookie = "";
+  let forwardedToken = "";
+  const access = () => ({
+    authenticated,
+    allowed: authenticated && allowed,
+    reason: !authenticated
+      ? "no_session"
+      : allowed
+        ? null
+        : "membership_missing",
+    app: {
+      id: "app",
+      slug: "forms",
+      name: "Forms",
+      status: "active",
+      authzVersion: 1,
+    },
+    ...(authenticated
+      ? {
+          user,
+          ...(allowed
+            ? {
+                membership: {
+                  status: "active",
+                  plan: { slug: "pro", name: "Pro" },
+                  roles: [{ slug: "docente", name: "Docente" }],
+                  permissions: [],
+                  expiresAt: null,
+                },
+              }
+            : {}),
+        }
+      : {}),
+  });
+  const importActor = {
+    id: user.id,
+    role: "docente",
+    name: user.name,
+    plan: "pro",
+  };
+  const previousToken = process.env.AUTH_SERVICE_TOKEN;
+  process.env.AUTH_SERVICE_TOKEN = "test-token";
+  t.after(() => {
+    if (previousToken === undefined) delete process.env.AUTH_SERVICE_TOKEN;
+    else process.env.AUTH_SERVICE_TOKEN = previousToken;
+  });
   const query = async (sql: string, args: any[] = []) => {
     statements.push(sql);
     let rows: any[] = [];
@@ -97,8 +151,21 @@ test("API conserva autenticación, publicación, resultados y reglas de borrado"
     globalThis,
     "fetch",
     async (url: string | URL | Request, init?: RequestInit) => {
-      if (String(url).startsWith(auth + "/api/access/check")) {
-        return Response.json({ authenticated, allowed: true, user });
+      if (String(url).endsWith("/api/internal/authorize")) {
+        const headers = new Headers(init?.headers);
+        forwardedCookie = headers.get("cookie") ?? "";
+        forwardedToken = headers.get("authorization") ?? "";
+        if (authDown) return Response.json({}, { status: 500 });
+        return Response.json(access());
+      }
+      if (String(url).endsWith("/api/auth/sign-out")) {
+        return new Response(null, {
+          status: 204,
+          headers: {
+            "set-cookie":
+              "authv2.session_token=; Path=/; Max-Age=0; HttpOnly; Secure",
+          },
+        });
       }
       return realFetch(url, init);
     },
@@ -143,11 +210,37 @@ test("API conserva autenticación, publicación, resultados y reglas de borrado"
     (await request("/admin/forms", "POST", {}, "https://other.example")).status,
     403,
   );
+  assert.deepEqual((await request("/session")).body, {
+    authenticated: false,
+    user: null,
+  });
+  assert.equal((await request("/access")).body.allowed, true);
   authenticated = false;
   const denied = await request("/admin/forms");
   assert.equal(denied.status, 401);
   assert.match(denied.body.login, /login\?redirect=/);
   authenticated = true;
+  allowed = false;
+  const forbidden = await request("/admin/forms");
+  assert.equal(forbidden.status, 403);
+  assert.equal(forbidden.body.denied, true);
+  assert.equal(forbidden.body.reason, "membership_missing");
+  allowed = true;
+  authDown = true;
+  assert.equal((await request("/admin/forms")).status, 503);
+  authDown = false;
+  const withCookie = await fetch(base + "/admin/forms", {
+    headers: { Origin: origin, Cookie: "authv2.session_token=abc" },
+  });
+  assert.equal(withCookie.status, 200);
+  assert.equal(forwardedCookie, "authv2.session_token=abc");
+  assert.equal(forwardedToken, "Bearer test-token");
+  const logout = await fetch(base + "/logout", {
+    method: "POST",
+    headers: { Origin: origin },
+  });
+  assert.equal(logout.status, 204);
+  assert.match(logout.headers.get("set-cookie") ?? "", /authv2\.session_token=/);
 
   const created = await request("/admin/forms", "POST");
   assert.equal(created.status, 201);
@@ -217,7 +310,7 @@ test("API conserva autenticación, publicación, resultados y reglas de borrado"
     ] }] };
     const source = { app: 'decabeza', worksheetId: randomUUID(), snapshotHash: createHash('sha256').update(canonicalJson({ schemaVersion: 1, worksheet })).digest('hex') };
     async function sendImport(signature: string, copyId?: string) {
-      const response = await fetch(base + '/internal/v1/worksheet-imports', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${signature}` }, body: JSON.stringify({ schemaVersion: 1, worksheet, source, actor: user, copyId }) });
+      const response = await fetch(base + '/internal/v1/worksheet-imports', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${signature}` }, body: JSON.stringify({ schemaVersion: 1, worksheet, source, actor: importActor, copyId }) });
       return { status: response.status, body: await response.json() };
     }
     assert.equal((await sendImport('bad')).status, 401);

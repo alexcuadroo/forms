@@ -20,6 +20,23 @@ export class ApiError extends Error {
     this.status = status;
   }
 }
+function redirectForAuth(data: {
+  login?: string;
+  denied?: boolean;
+  reason?: string | null;
+}) {
+  if (data.login) {
+    location.assign(returnToWorksheet(data.login));
+    return true;
+  }
+  if (data.denied) {
+    const params = new URLSearchParams();
+    if (data.reason) params.set("reason", data.reason);
+    location.assign("/access-denied" + (params.size ? `?${params}` : ""));
+    return true;
+  }
+  return false;
+}
 export async function api<T = unknown>(
   url: string,
   method = "GET",
@@ -34,7 +51,7 @@ export async function api<T = unknown>(
   });
   const data = await r.json();
   if (!r.ok) {
-    if (data.login) location.assign(returnToWorksheet(data.login));
+    redirectForAuth(data);
     throw new ApiError(data.error || "Falló la conexión.", r.status);
   }
   return data;
@@ -50,6 +67,9 @@ export async function upload(url: string, file: File) {
     body: file,
   });
   const data = await r.json();
-  if (!r.ok) throw Error(data.error);
+  if (!r.ok) {
+    redirectForAuth(data);
+    throw Error(data.error);
+  }
   return data.id as string;
 }

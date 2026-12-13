@@ -10,12 +10,13 @@
   },
   "scripts": {
     "dev": "vite",
-    "dev:api": "node --watch --env-file-if-exists=.env server/index.ts",
+    "dev:api": "node --conditions=react-server --watch --env-file-if-exists=.env server/index.ts",
     "build": "tsc && vite build",
-    "start": "node --env-file-if-exists=.env server/index.ts",
-    "test": "node --test tests/*.test.ts"
+    "start": "node --conditions=react-server --env-file-if-exists=.env server/index.ts",
+    "test": "node --conditions=react-server --test tests/*.test.ts"
   },
   "dependencies": {
+    "@alexndh/auth": "^0.1.3",
     "express": "^5.3.0",
     "file-type": "^22.3.0",
     "lucide-react": "^1.72.0",

@@ -12,7 +12,10 @@ import {
   FolderOpen,
   Database,
   BookOpen,
+  LogOut,
 } from "lucide-react";
+import { toast } from "sonner";
+import { logout } from "../../lib/auth";
 import { Editor } from "../editor/Editor";
 import { Results } from "../results/Results";
 import { WorksheetLibrary } from "./WorksheetLibrary";
@@ -77,6 +80,19 @@ export function DashboardPage() {
           <div className="profile">
             <span>{data.user.name}</span>
             <b>{data.user.name?.slice(0, 1) || appName.slice(0, 1)}</b>
+            <button
+              type="button"
+              className="logout"
+              aria-label="Cerrar sesión"
+              title="Cerrar sesión"
+              onClick={() =>
+                void logout().catch(() =>
+                  toast.error("No se pudo cerrar la sesión."),
+                )
+              }
+            >
+              <LogOut />
+            </button>
           </div>
         )}
       </header>

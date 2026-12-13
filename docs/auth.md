@@ -1,64 +1,66 @@
-# Contrato de autenticación
+# Autenticación con auth-v2
 
-El panel privado no implementa inicio de sesión propio: delega la identidad en un
-servicio externo compatible con este contrato. El formulario público, en cambio,
-no requiere autenticación.
+El panel privado no tiene login, registro, perfil ni pantalla de sesión expirada
+propios. La identidad y las membresías viven en
+[https://auth.edualex.uy](https://auth.edualex.uy) (auth-v2). Esta app solo
+valida la cookie compartida y decide si el usuario tiene acceso.
 
-La integración vive en `server/middleware/authenticate.ts`. Si usás otro sistema
-de identidad, adaptá ese archivo o implementá un servicio compatible.
+La integración usa el SDK público [`@alexndh/auth`](https://www.npmjs.com/package/@alexndh/auth).
+El formulario público (`/<slug>`) sigue funcionando sin autenticación.
 
 ## Variables
 
 | Variable | Uso |
 | --- | --- |
-| `AUTH_URL` | Origen del servicio de auth, sin barra final. |
-| `AUTH_APP_SLUG` | Identificador de esta aplicación dentro del servicio de auth. Por defecto, `forms`. |
-| `AUTH_ALLOWED_ROLES` | Roles con acceso al panel, separados por coma. Por defecto, `docente,admin`. |
-| `PUBLIC_ORIGIN` | Origen público de esta aplicación. Se usa para construir la URL de login y validar el origen de las escrituras. |
+| `NEXT_PUBLIC_AUTH_URL` | Origen público del auth central. Se compila en el frontend para armar el login. |
+| `AUTH_INTERNAL_URL` | URL del auth en la red privada. Tiene prioridad en el servidor; en local puede ser la URL pública. |
+| `AUTH_APP_SLUG` | Slug de esta app en auth-v2. Por defecto, `forms`. |
+| `AUTH_SERVICE_TOKEN` | Token de servicio de esta app. Solo existe en el servidor y nunca se envía al navegador. |
+| `AUTH_TIMEOUT_MS` | Timeout de las llamadas al auth. Por defecto, `3000`. |
+| `PUBLIC_ORIGIN` | Origen público de esta app. Se usa para validar escrituras y construir el `redirect` del login. |
 
-## Verificación de acceso
+`AUTH_SERVICE_TOKEN` se crea en `auth-v2/admin/apps` y se muestra una única vez.
+No hace falta `userId`: auth-v2 lo deriva de la cookie `authv2.session_token`.
 
-En cada petición privada el backend llama a:
+## Verificación en el servidor
 
-```http
-GET {AUTH_URL}/api/access/check?app={AUTH_APP_SLUG}
-Cookie: <cookies recibidas del navegador>
+`server/auth.ts` llama a `getAppAccessWithHeaders` con los headers de la
+petición. `server/middleware/authenticate.ts` protege todo `/api/admin`:
+
+```ts
+const { access, setCookies } = await getAppAccessWithHeaders({
+  appSlug: authApp,
+  internalUrl: authInternalUrl,
+  serviceToken: authServiceToken(),
+  timeoutMs: authTimeoutMs,
+  headers: requestHeaders(req),
+});
+
+for (const cookie of setCookies) res.append("Set-Cookie", cookie);
+
+if (!access.authenticated)
+  return res.status(401).json({ error: "Iniciá sesión.", login: loginUrl() });
+if (!access.allowed)
+  return res.status(403).json({
+    error: "No tenés acceso a esta aplicación.",
+    denied: true,
+    reason: access.reason,
+  });
 ```
 
 Reglas:
 
-- Se reenvía el encabezado `Cookie` tal cual llega.
-- Se acepta cualquier respuesta `2xx` con JSON.
-- Los encabezados `Set-Cookie` de la respuesta se reenvían al navegador.
-- Si el servicio no responde o devuelve un estado no exitoso en 10 segundos, la
-  API responde `503`.
-- No se siguen redirecciones.
+- **401** (`authenticated: false`): el cliente redirige a
+  `${NEXT_PUBLIC_AUTH_URL}/login?redirect=<URL actual>`.
+- **403** (`allowed: false`): el cliente navega a `/access-denied`. No se
+  muestra el login porque el usuario ya tiene sesión, pero no membresía.
+- **503**: si auth-v2 no responde, rechaza el token de servicio o devuelve una
+  respuesta inválida, la app falla cerrada. Nunca deja pasar sin autorización.
+- Los `Set-Cookie` de auth-v2 se reenvían al navegador para propagar
+  renovaciones de sesión.
 
-Respuesta esperada:
-
-```json
-{
-  "authenticated": true,
-  "allowed": true,
-  "user": {
-    "id": "usuario-123",
-    "role": "docente",
-    "plan": "pro",
-    "name": "Nombre visible"
-  }
-}
-```
-
-| Campo | Uso |
-| --- | --- |
-| `authenticated` | Si es `false`, la API responde `401` con `{ "error", "login" }`, donde `login` es `{AUTH_URL}/login?redirect={PUBLIC_ORIGIN}/`. |
-| `allowed` | Si es `false`, la API responde `403`. |
-| `user.id` | Identificador estable del creador. Es obligatorio. |
-| `user.role` | Debe pertenecer a `AUTH_ALLOWED_ROLES`. |
-| `user.plan` | Define la cuota de almacenamiento. |
-| `user.name` | Se muestra en el panel. |
-
-Cada acceso actualiza el propietario en la base local y su cuota:
+El acceso lo decide la membresía de auth-v2, no una lista local de roles. El
+`plan` de la membresía solo define la cuota de almacenamiento:
 
 | Plan | Cuota |
 | --- | --- |
@@ -66,12 +68,37 @@ Cada acceso actualiza el propietario en la base local y su cuota:
 | `plus` | 1 GB |
 | Cualquier otro | 250 MB |
 
-Las cuotas se calculan en bytes decimales. La cuota no habilita ni bloquea el
-acceso: eso lo decide `allowed` junto con el rol.
+## Rutas de autenticación
+
+| Ruta | Uso |
+| --- | --- |
+| `GET /api/session` | Devuelve `{ authenticated, user }` para la sesión actual. |
+| `GET /api/access` | Devuelve la decisión completa de auth-v2 para esta app. |
+| `POST /api/logout` | Reenvía la cookie al auth central y propaga el `Set-Cookie` de borrado. |
+
+No hay formularios de login en el cliente. `src/lib/auth.ts` concentra la URL
+del auth, el redirect al login y el logout:
+
+```ts
+window.location.href = `${authUrl}/login?redirect=${encodeURIComponent(location.href)}`;
+```
+
+## Alta de la app
+
+El alta se hace en `auth-v2/admin`:
+
+1. Crear la app con el slug `forms`.
+2. Agregar el dominio a `BETTER_AUTH_TRUSTED_ORIGINS` (por ejemplo,
+   `forms.edualex.uy`).
+3. Usar `COOKIE_DOMAIN=.edualex.uy` para compartir la cookie entre subdominios.
+4. Asignar membresías a los usuarios. Sin membresía, el usuario ve
+   `/access-denied`.
 
 ## Pruebas locales
 
-Las pruebas de `tests/api.test.ts` sustituyen este servicio por un doble local,
-por lo que no necesitás un auth real para ejecutar `pnpm test`. Para probar el
-panel en desarrollo necesitás un servicio accesible desde tu máquina cuyas
-cookies funcionen en `localhost`.
+`tests/api.test.ts` sustituye auth-v2 por un doble local y define un
+`AUTH_SERVICE_TOKEN` de prueba, por lo que `pnpm test` no necesita un auth real.
+Para probar el panel en desarrollo necesitás una sesión válida de auth-v2 y el
+token de servicio de la app. La cookie de `.edualex.uy` no viaja a `localhost`:
+usá un subdominio de desarrollo dentro de ese dominio o una instancia local de
+auth-v2 con cookies compatibles.

@@ -1,4 +1,5 @@
 import { pool } from "./database/connection.ts";
+import { router as auth } from "./routes/auth.ts";
 import { router as admin } from "./routes/admin.ts";
 import { router as publicForms } from "./routes/public.ts";
 import { checkOrigin } from "./middleware/origin.ts";
@@ -17,6 +18,7 @@ export function createApp() {
     await pool.query("SELECT 1");
     res.json({ ok: true });
   });
+  app.use("/api", auth);
   app.use("/api/admin", admin);
   app.use("/api/public/:slug", publicForms);
   app.use("/api", (_req, res) =>
