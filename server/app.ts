@@ -6,11 +6,18 @@ import { checkOrigin } from "./middleware/origin.ts";
 import { handleError } from "./middleware/errors.ts";
 import { worksheetImports } from './routes/worksheet-imports.ts';
 import express from "express";
+import { authUrl } from "./config.ts";
+import { imageSources } from "../shared/avatar.ts";
 import path from "node:path";
 export function createApp() {
   const app = express();
   app.disable("x-powered-by");
   app.set("trust proxy", 1);
+  const csp = `img-src ${imageSources(authUrl)}`;
+  app.use((_req, res, next) => {
+    res.set("Content-Security-Policy", csp);
+    next();
+  });
   app.use("/api", checkOrigin);
   app.use('/api/internal/v1/worksheet-imports', worksheetImports);
   app.use(express.json({ limit: "2mb" }));

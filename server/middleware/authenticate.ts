@@ -3,7 +3,8 @@ import { fail } from "../errors.ts";
 import type { User } from "../models/entities.ts";
 import type { RequestHandler } from "express";
 import { readAccess } from "../auth.ts";
-import { loginUrl } from "../config.ts";
+import { authUrl, loginUrl } from "../config.ts";
+import { avatarUrl } from "../../shared/avatar.ts";
 
 export const authenticate: RequestHandler = async (req, res, next) => {
   const { access, setCookies } = await readAccess(req);
@@ -29,6 +30,7 @@ export const authenticate: RequestHandler = async (req, res, next) => {
   const user: User = {
     id: u.id,
     name: u.name,
+    image: avatarUrl(u.image, authUrl),
     role: access.membership.roles[0]?.slug ?? "user",
     plan: access.membership.plan?.slug ?? "free",
   };

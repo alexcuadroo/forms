@@ -1,5 +1,5 @@
 import type { Draft, FormKind } from "../../shared/forms.ts";
-export type User = { id: string; role: string; plan: string; name: string };
+export type User = { id: string; role: string; plan: string; name: string; image?: string };
 declare global {
   namespace Express {
     interface Request {

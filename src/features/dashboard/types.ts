@@ -16,5 +16,5 @@ export type Row = {
 export type Dashboard = {
   forms: Row[];
   storage: { quota: number; used: number };
-  user: { name: string; plan: string };
+  user: { name: string; plan: string; image?: string };
 };

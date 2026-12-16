@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { status } from "./formStatus";
 import { useDashboard } from "./useDashboard";
 import { FormRow } from "./FormRow";
@@ -21,6 +22,13 @@ import { Editor } from "../editor/Editor";
 import { Results } from "../results/Results";
 import { WorksheetLibrary } from "./WorksheetLibrary";
 import { TaskLibrary } from "./TaskLibrary";
+function Avatar({ name, image }: { name?: string; image?: string }) {
+  const [broken, setBroken] = useState(false);
+  const initial = name?.trim().slice(0, 1).toUpperCase() || appName.slice(0, 1);
+  return image && !broken
+    ? <img className="avatar" src={image} alt="" referrerPolicy="no-referrer" onError={() => setBroken(true)} />
+    : <b className="avatar" aria-hidden="true">{initial}</b>;
+}
 export function DashboardPage() {
   const actions = useDashboard();
   const {
@@ -80,8 +88,8 @@ export function DashboardPage() {
         </div>
         {data && (
           <div className="profile">
-            <span>{data.user.name}</span>
-            <b>{data.user.name?.slice(0, 1) || appName.slice(0, 1)}</b>
+            <span className="profile-name">{data.user.name}</span>
+            <Avatar name={data.user.name} image={data.user.image} />
             <button
               type="button"
               className="logout"

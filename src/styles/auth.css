@@ -46,3 +46,25 @@
 .profile .logout:hover {
   color: #202e29;
 }
+
+/* Header */
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  min-height: 64px;
+  padding-block: 10px;
+  padding-inline: max(clamp(20px, 4vw, 60px), calc((100% - 1350px) / 2 + clamp(20px, 4vw, 60px)));
+  background: rgb(252 252 247 / 0.88);
+  backdrop-filter: saturate(1.4) blur(10px);
+}
+.top .brand { font-size: 20px; gap: 10px; }
+.top .mark { width: 32px; height: 32px; }
+.profile { gap: 6px; padding: 4px 4px 4px 14px; border: 1px solid #dde3d8; border-radius: 999px; background: #fff; }
+.profile .profile-name { font-size: 14px; font-weight: 600; flex: none; max-width: 28ch; overflow: hidden; padding-right: 4px; text-overflow: ellipsis; white-space: nowrap; }
+.profile .avatar { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; flex: none; }
+.profile b.avatar { display: inline-grid; place-items: center; background: #dfebd4; color: #34553e; font-size: 14px; }
+.profile .logout { width: 32px; height: 32px; min-height: 32px; padding: 0; border: 0; border-radius: 50%; flex: none; background: transparent; }
+.profile .logout:hover { background: #eef2ea; }
+.profile .logout svg { width: 16px; height: 16px; }
+@media (max-width: 760px) { .profile { padding-left: 4px; } }
