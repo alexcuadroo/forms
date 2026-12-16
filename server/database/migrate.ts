@@ -27,5 +27,13 @@ CREATE TABLE IF NOT EXISTS worksheet_imports(
   created_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE(source, owner, worksheet_id, snapshot_hash, copy_key)
 );
+ALTER TABLE forms ADD COLUMN IF NOT EXISTS task boolean NOT NULL DEFAULT false;
+CREATE TABLE IF NOT EXISTS groups(
+  id uuid PRIMARY KEY,
+  owner text NOT NULL REFERENCES owners,
+  name text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE(owner, name)
+);
 `);
 }

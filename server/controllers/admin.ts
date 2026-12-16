@@ -12,11 +12,24 @@ import { saveForm as saveFormService } from "../services/save-form.ts";
 import { setFormState as setFormStateService } from "../services/set-form-state.ts";
 import { getResults as getResultsService } from "../services/get-results.ts";
 import { deleteResponse as deleteResponseService } from "../services/delete-response.ts";
+import * as tasks from "../services/tasks.ts";
+export const listGroups: RequestHandler = async (req, res) => {
+  res.json(await tasks.listGroups(req.user));
+};
+export const createGroup: RequestHandler = async (req, res) => {
+  res.status(201).json(await tasks.createGroup(req.user, req.body));
+};
+export const deleteGroup: RequestHandler<Record<string, string>> = async (req, res) => {
+  res.json(await tasks.deleteGroup(req.user, req.params.id));
+};
+export const createTask: RequestHandler = async (req, res) => {
+  res.status(201).json(await tasks.createTask(req.user, req.body));
+};
 export const listForms: RequestHandler<Record<string, string>> = async (
   req,
   res,
 ) => {
-  res.json(await listFormsService(req.user, req.query.kind === 'worksheet' ? 'worksheet' : 'form'));
+  res.json(await listFormsService(req.user, req.query.kind === 'worksheet' ? 'worksheet' : 'form', req.query.kind === 'task'));
 };
 export const createForm: RequestHandler<Record<string, string>> = async (
   req,

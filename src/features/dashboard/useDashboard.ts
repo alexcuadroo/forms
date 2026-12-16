@@ -7,17 +7,19 @@ import { toast } from "sonner";
 import { useResource } from "../../hooks/useResource";
 import type { Row, Dashboard } from "./types";
 import type { FormKind } from '../../models/forms';
+export type View = FormKind | 'task';
+const tabOf: Record<View, string> = { form: '/', worksheet: '/?tab=worksheets', task: '/?tab=tasks' };
 import { uuid } from '../../../shared/forms.ts';
 export function useDashboard() {
   const ask = useDecision();
   const lock = useRef(false);
   const params = new URLSearchParams(location.search);
-  const [kind, setKind] = useState<FormKind>(() => params.get('tab') === 'worksheets' ? 'worksheet' : 'form');
+  const [kind, setKind] = useState<View>(() => params.get('tab') === 'worksheets' ? 'worksheet' : params.get('tab') === 'tasks' ? 'task' : 'form');
   const [linkedId, setLinkedId] = useState(() => {
     const id = params.get('form');
     return kind === 'worksheet' && uuid(id) ? id : '';
   });
-  const { data, failed, reload } = useResource<Dashboard>(kind === 'worksheet' ? '/admin/forms?kind=worksheet' : '/admin/forms');
+  const { data, failed, reload } = useResource<Dashboard>(kind === 'form' ? '/admin/forms' : '/admin/forms?kind=' + kind);
   const linked = useResource<Form>(linkedId ? '/admin/forms/' + linkedId : '', 404);
   const [hiddenFormIds, setHiddenFormIds] = useState<ReadonlySet<string>>(
     () => new Set(),
@@ -44,15 +46,15 @@ export function useDashboard() {
     edit(undefined);
     results(undefined);
     setLinkedId('');
-    if (params.has('form')) history.replaceState(null, '', kind === 'worksheet' ? '/?tab=worksheets' : '/');
+    if (params.has('form')) history.replaceState(null, '', tabOf[kind]);
     reload();
   };
-  function selectKind(next: FormKind) {
+  function selectKind(next: View) {
     setKind(next);
     setLinkedId('');
     find('');
     filterBy('Todos');
-    history.replaceState(null, '', next === 'worksheet' ? '/?tab=worksheets' : '/');
+    history.replaceState(null, '', tabOf[next]);
   }
   async function deleteForm(row: Row) {
     setHiddenFormIds((ids) => new Set(ids).add(row.id));
@@ -94,7 +96,10 @@ export function useDashboard() {
       );
       reload();
     });
+  const createTask = (template: unknown) =>
+    run(async () => edit(await api<Form>("/admin/tasks", "POST", template)));
   return {
+    createTask,
     createForm,
     openForm,
     copyLink,

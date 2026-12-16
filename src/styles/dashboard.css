@@ -226,3 +226,25 @@
     margin-inline-end: auto;
   }
 }
+
+.task-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; margin-bottom: 28px; align-items: start; }
+.task-template, .task-groups { display: grid; gap: 16px; }
+.task-template h2, .task-groups h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 17px; }
+.task-field { display: grid; gap: 6px; border: 0; padding: 0; margin: 0; min-width: 0; }
+.task-field > span, .task-field > legend { font-weight: 600; font-size: 14px; padding: 0; margin-bottom: 6px; }
+.task-field input:not([type="checkbox"]):not([type="radio"]), .task-field select, .task-group-add input { border: 1px solid #c9d2c4; border-radius: 10px; padding: 0 12px; background: #fff; width: 100%; }
+.task-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+.task-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.task-chips label { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #c9d2c4; border-radius: 999px; padding: 7px 14px; cursor: pointer; background: #fff; font-size: 14px; }
+.task-chips label.active { border-color: #245e4a; background: #e6eee6; color: #1d4a3a; font-weight: 600; }
+.task-chips input { accent-color: #245e4a; margin: 0; }
+.task-hint { margin: 0; font-size: 13px; color: #5d6b64; }
+.task-template > .primary { justify-self: start; }
+.task-group-add { display: flex; gap: 8px; }
+.task-groups ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.task-groups li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 4px 4px 12px; border: 1px solid #e0e5dc; border-radius: 10px; background: #fff; }
+@media (max-width: 760px) { .task-layout { grid-template-columns: 1fr; } }
+.task-groups li span { flex: 1; min-width: 0; overflow-wrap: normal; word-break: normal; }
+.task-groups li button { flex: none; width: 40px; min-height: 40px; padding: 0; justify-content: center; }
+.task-group-add { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+.task-group-add input { width: 100%; }

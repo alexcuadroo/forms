@@ -32,7 +32,7 @@ export const published = async (slug: string, db: Database = pool, version: numb
   return { f, v };
 };
 
-export async function listOwnedForms(owner: string, kind: FormKind) {
+export async function listOwnedForms(owner: string, kind: FormKind, task = false) {
   return (
     await pool.query<{ fileBytes: number }>(
       `SELECT f.id, f.slug, f.closed, f.version, f.updated, f.kind, f.draft->>'title' AS title,
@@ -55,10 +55,10 @@ export async function listOwnedForms(owner: string, kind: FormKind) {
                         'sentenceOrder', count(*) FILTER (WHERE q->>'type' = 'exercise' AND q->'exercise'->>'kind' = 'sentence_order')
                       )
                FROM jsonb_array_elements(f.draft->'questions') q) AS blocks
-       FROM forms f WHERE owner=$1 AND f.kind=$2
+       FROM forms f WHERE owner=$1 AND f.kind=$2 AND f.task=$3
        AND NOT EXISTS (SELECT 1 FROM worksheet_imports WHERE form_id=f.id AND NOT complete)
        ORDER BY updated DESC`,
-      [owner, kind],
+      [owner, kind, task],
     )
   ).rows;
 }

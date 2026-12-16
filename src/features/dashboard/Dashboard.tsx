@@ -13,12 +13,14 @@ import {
   Database,
   BookOpen,
   LogOut,
+  ClipboardList,
 } from "lucide-react";
 import { toast } from "sonner";
 import { logout } from "../../lib/auth";
 import { Editor } from "../editor/Editor";
 import { Results } from "../results/Results";
 import { WorksheetLibrary } from "./WorksheetLibrary";
+import { TaskLibrary } from "./TaskLibrary";
 export function DashboardPage() {
   const actions = useDashboard();
   const {
@@ -98,10 +100,13 @@ export function DashboardPage() {
       </header>
       <main className={"shell dashboard" + (worksheets ? " worksheets-view" : "")}>
         <nav aria-label="Secciones del panel" className="dashboard-sections">
-          <button type="button" className={worksheets ? '' : 'active'} aria-pressed={!worksheets} onClick={() => selectKind('form')}><FileText size={16} /> Formularios</button>
+          <button type="button" className={kind === 'form' ? 'active' : ''} aria-pressed={kind === 'form'} onClick={() => selectKind('form')}><FileText size={16} /> Formularios</button>
+          <button type="button" className={kind === 'task' ? 'active' : ''} aria-pressed={kind === 'task'} onClick={() => selectKind('task')}><ClipboardList size={16} /> Tareas</button>
           <button type="button" className={worksheets ? 'active' : ''} aria-pressed={worksheets} onClick={() => selectKind('worksheet')}><BookOpen size={16} /> Fichas digitales</button>
         </nav>
-        {worksheets ? (
+        {kind === 'task' ? (
+          <TaskLibrary data={data} rows={rows} failed={failed} reload={reload} actions={actions} />
+        ) : worksheets ? (
           <WorksheetLibrary
             data={data}
             rows={rows}

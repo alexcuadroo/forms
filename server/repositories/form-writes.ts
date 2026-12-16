@@ -2,8 +2,8 @@ import { first, pool } from "../database/connection.ts";
 import type { Database } from "../database/connection.ts";
 import type { Draft, FormKind } from "../../shared/forms.ts";
 import type { FormRow } from "../models/entities.ts";
-export function insertForm(id: string, owner: string, draft: Draft, kind: FormKind = 'form', db: Database = pool) {
-  return first<FormRow>(db, "INSERT INTO forms(id,owner,draft,kind) VALUES($1,$2,$3,$4) RETURNING *", [id, owner, draft, kind]);
+export function insertForm(id: string, owner: string, draft: Draft, kind: FormKind = 'form', db: Database = pool, task = false) {
+  return first<FormRow>(db, "INSERT INTO forms(id,owner,draft,kind,task) VALUES($1,$2,$3,$4,$5) RETURNING *", [id, owner, draft, kind, task]);
 }
 
 export async function removeForm(db: Database, form: FormRow) {
