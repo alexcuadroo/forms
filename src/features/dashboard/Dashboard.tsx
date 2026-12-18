@@ -49,10 +49,12 @@ export function DashboardPage() {
     selectKind,
     linkedId,
     linkedForm,
+    linkedResults,
     linkFailed,
   } = actions;
   if (linkedForm) return <Editor key={linkedForm.id} form={linkedForm} back={back} />;
-  if (linkedId) return <main className="shell"><p role={linkFailed ? 'alert' : 'status'}>{linkFailed ? 'No se pudo abrir esta ficha digital.' : 'Abriendo ficha digital…'}</p><button onClick={back}>Volver a Fichas digitales</button></main>;
+  if (linkedResults) return <Results key={linkedResults.id} id={linkedResults.id} title={linkedResults.title} back={back} />;
+  if (linkedId) return <main className="shell"><p role={linkFailed ? 'alert' : 'status'}>{linkFailed ? 'No se pudo abrir este elemento. Puede que se haya eliminado o pertenezca a otra cuenta.' : 'Abriendo…'}</p><button onClick={back}>Volver al panel</button></main>;
   if (form) return <Editor key={form.id} form={form} back={back} />;
   if (result)
     return (
