@@ -15,9 +15,11 @@ export function useDashboard() {
   const lock = useRef(false);
   const params = new URLSearchParams(location.search);
   const [kind, setKind] = useState<View>(() => params.get('tab') === 'worksheets' ? 'worksheet' : params.get('tab') === 'tasks' ? 'task' : 'form');
+  // Enlaces profundos (por ejemplo, desde Liga): ?form=<id> abre el editor y ?results=<id> los resultados.
+  const [linkedView] = useState<'edit' | 'results'>(() => params.has('results') ? 'results' : 'edit');
   const [linkedId, setLinkedId] = useState(() => {
-    const id = params.get('form');
-    return kind === 'worksheet' && uuid(id) ? id : '';
+    const id = params.get('results') ?? params.get('form');
+    return uuid(id) ? id : '';
   });
   const { data, failed, reload } = useResource<Dashboard>(kind === 'form' ? '/admin/forms' : '/admin/forms?kind=' + kind);
   const linked = useResource<Form>(linkedId ? '/admin/forms/' + linkedId : '', 404);
@@ -46,7 +48,7 @@ export function useDashboard() {
     edit(undefined);
     results(undefined);
     setLinkedId('');
-    if (params.has('form')) history.replaceState(null, '', tabOf[kind]);
+    if (params.has('form') || params.has('results')) history.replaceState(null, '', tabOf[kind]);
     reload();
   };
   function selectKind(next: View) {
@@ -124,7 +126,8 @@ export function useDashboard() {
     kind,
     selectKind,
     linkedId,
-    linkedForm: linked.data?.kind === 'worksheet' ? linked.data : undefined,
-    linkFailed: linked.failed || Boolean(linked.data && linked.data.kind !== 'worksheet'),
+    linkedForm: linkedView === 'edit' ? linked.data : undefined,
+    linkedResults: linkedView === 'results' && linked.data ? { id: linked.data.id, title: linked.data.draft.title } : undefined,
+    linkFailed: linked.failed,
   };
 }
