@@ -20,7 +20,7 @@ tipos y validación compartidos entre ambos. La arquitectura se describe en
 
 ## Stack
 
-- [Node.js](https://nodejs.org/) 26.13.1 y [pnpm](https://pnpm.io/) 12.18.0
+- [Node.js](https://nodejs.org/) 26.15.1 y [pnpm](https://pnpm.io/) 12.18.0
 - [React](https://react.dev/) 19, [Vite](https://vite.dev/) y TypeScript
 - [Express](https://expressjs.com/) 5 y PostgreSQL 17
 - [`@alexndh/auth`](https://www.npmjs.com/package/@alexndh/auth) para auth-v2
@@ -28,7 +28,7 @@ tipos y validación compartidos entre ambos. La arquitectura se describe en
 
 ## Requisitos
 
-- Node.js 26.13.1 (ver `.node-version`)
+- Node.js 26.15.1 (ver `.node-version`)
 - pnpm 12.18.0
 - PostgreSQL 17 accesible
 
