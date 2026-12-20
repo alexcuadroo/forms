@@ -5,7 +5,7 @@ convenciones sigue el código y cómo proponer cambios.
 
 ## Entorno
 
-- Node.js 26.13.1 (ver `.node-version`)
+- Node.js 26.15.1 (ver `.node-version`)
 - pnpm 12.18.0
 - PostgreSQL 17
 
