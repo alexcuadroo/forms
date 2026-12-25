@@ -10,6 +10,7 @@ uploads/
 
 # Herramientas locales y sistema
 .agents/
+.claude/
 skills-lock.json
 .vscode/
 .DS_Store
