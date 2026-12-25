@@ -73,6 +73,27 @@ export function segmentCells(grid: string[], segment: string) {
   return start && end && extra === undefined ? worksheetPath(grid, start, end) : [];
 }
 
+type WordSearch = Extract<WorksheetExercise, { kind: 'word_search' }>;
+
+/** Palabras de la lista que forma un tramo, leído en ambos sentidos. */
+export function segmentWords({ grid, words }: WordSearch, segment: string) {
+  const letters = segmentCells(grid, segment).map(cell => {
+    const [r, c] = cell.split(',').map(Number);
+    return grid[r]?.[c];
+  });
+  return [letters.join(''), [...letters].reverse().join('')].filter(word => words.includes(word));
+}
+
+/** Palabra encontrada → tramo donde está. */
+export function foundWords(exercise: WordSearch, segments: string[]) {
+  const found = new Map<string, string>();
+  for (const segment of segments) {
+    const word = segmentWords(exercise, segment).find(value => !found.has(value));
+    if (word) found.set(word, segment);
+  }
+  return found;
+}
+
 export function exerciseAnswerValid(exercise: WorksheetExercise, answer: unknown): boolean {
   switch (exercise.kind) {
     case 'word_search': return Array.isArray(answer) && answer.length <= exercise.words.length && new Set(answer).size === answer.length && answer.every(segment => typeof segment === 'string' && segmentCells(exercise.grid, segment).length > 0);
@@ -88,16 +109,7 @@ export function gradeExercise(exercise: WorksheetExercise, answer: unknown, key?
   const sequence = Array.isArray(answer) ? answer.filter((value): value is string => typeof value === 'string') : [];
   const items = isRecord(answer) ? answer : {};
   if (exercise.kind === 'word_search') {
-    const found = new Set<string>();
-    for (const segment of sequence) {
-      const letters = segmentCells(exercise.grid, segment).map(cell => {
-        const [r, c] = cell.split(',').map(Number);
-        return exercise.grid[r]?.[c];
-      });
-      const word = [letters.join(''), letters.reverse().join('')].find(value => exercise.words.includes(value) && !found.has(value));
-      if (word) found.add(word);
-    }
-    return { correct: found.size, total: exercise.words.length };
+    return { correct: foundWords(exercise, sequence).size, total: exercise.words.length };
   }
   if (exercise.kind === 'sentence_order' && key?.kind === 'text') {
     const sentence = sequence.map(value => exercise.tokens.find(item => item.id === value)?.label).join(' ');

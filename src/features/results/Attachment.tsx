@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { FileText, ExternalLink, Eye, Download } from "lucide-react";
-export type ResultFile = { id: string; name: string; mime: string; bytes: number };
+import type { ResultFile } from "./types";
 export function Attachment({ file }: { file: ResultFile }) {
   const [preview, setPreview] = useState(false);
   const [failed, setFailed] = useState(false);

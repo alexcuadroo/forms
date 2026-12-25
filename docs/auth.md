@@ -51,11 +51,14 @@ if (!access.allowed)
 Reglas:
 
 - **401** (`authenticated: false`): el cliente redirige a
-  `${NEXT_PUBLIC_AUTH_URL}/login?redirect=<URL actual>`.
+  `${NEXT_PUBLIC_AUTH_URL}/login?redirect=<pantalla actual>`, con la sección, el
+  editor o los resultados abiertos. Si falla una escritura no redirige: avisa y
+  ofrece iniciar sesión en otra pestaña, para no perder lo que se guardaba.
 - **403** (`allowed: false`): el cliente navega a `/access-denied`. No se
   muestra el login porque el usuario ya tiene sesión, pero no membresía.
 - **503**: si auth-v2 no responde, rechaza el token de servicio o devuelve una
   respuesta inválida, la app falla cerrada. Nunca deja pasar sin autorización.
+  El log del servidor incluye la causa original.
 - Los `Set-Cookie` de auth-v2 se reenvían al navegador para propagar
   renovaciones de sesión.
 

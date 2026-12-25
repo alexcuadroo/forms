@@ -1,6 +1,7 @@
 import { useId } from "react";
-import { Upload } from "lucide-react";
+import { Upload, X } from "lucide-react";
 import { options } from "../../../shared/forms.ts";
+import { fileTypes } from "../../../shared/files.ts";
 import type { Answer, Q } from "../../models/forms";
 import { LoadingSpinner } from "../../components/LoadingSpinner";
 import { ExerciseInput } from '../worksheets/ExerciseInput';
@@ -14,7 +15,7 @@ type Props = {
   labelledBy: string;
   describedBy: string;
   update: (value: Answer) => void;
-  uploadFile: (file: File | undefined) => Promise<void>;
+  uploadFile: (file: File | undefined) => void;
 };
 export function AnswerInput({
   q,
@@ -44,6 +45,8 @@ export function AnswerInput({
         type={q.type === "url" ? "url" : "text"}
         autoCapitalize={q.type === "url" ? "none" : "sentences"}
         spellCheck={q.type !== "url"}
+        inputMode={q.type === "url" ? "url" : undefined}
+        enterKeyHint="next"
         className="line"
         placeholder={q.type === "url" ? "https://" : "Escribí tu respuesta…"}
         value={typeof value === "string" ? value : ""}
@@ -89,17 +92,18 @@ export function AnswerInput({
               ? "Subiendo archivo…"
               : filename && value
                 ? filename
-                : "Seleccionar archivo"}
+                : "Elegir archivo"}
           </span>
           <input
             {...a11y}
             name={q.id}
             disabled={uploading}
             type="file"
+            accept={q.categories.flatMap((category) => fileTypes[category] ?? []).join(",")}
             onChange={(e) => {
               const file = e.currentTarget.files?.[0];
               e.currentTarget.value = "";
-              void uploadFile(file);
+              uploadFile(file);
             }}
           />
         </label>
@@ -111,6 +115,12 @@ export function AnswerInput({
               ? "Archivo listo para enviar."
               : ""}
         </p>
+        {!uploading && !!value && (
+          <button type="button" className="answer-clear" onClick={() => update("")}>
+            <X aria-hidden="true" />
+            Quitar archivo
+          </button>
+        )}
       </div>
     );
   return (
@@ -154,6 +164,13 @@ export function AnswerInput({
           </label>
         );
       })}
+      {q.type !== "multi" && !q.required && (
+        // Ocupa su lugar aunque no se vea: elegir no debe correr los botones de abajo.
+        <button type="button" className="answer-clear" data-empty={!value} onClick={() => update("")}>
+          <X aria-hidden="true" />
+          Quitar selección
+        </button>
+      )}
     </fieldset>
   );
 }

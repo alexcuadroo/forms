@@ -10,7 +10,8 @@
   margin: 12px 0 0;
   color: #58665e;
   line-height: 1.6;
-  max-width: 55ch;
+  max-width: 110ch;
+  text-wrap: pretty;
 }
 .heading .primary {
   padding: 12px 18px;
@@ -132,6 +133,9 @@
   overflow-wrap: anywhere;
   font-size: 18px;
 }
+.form-info a { color: #245e4a; font-weight: 600; white-space: nowrap; }
+.form-info a svg { width: 13px; height: 13px; vertical-align: -2px; }
+.filter-count { color: #58665e; font-size: 12px; font-weight: 500; }
 .form-info > span,
 .storage {
   color: #54645a;

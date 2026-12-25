@@ -8,6 +8,11 @@ export async function discard(db: Database, where: string, args: unknown[]) {
   );
 }
 
+/** Encola para borrar del disco archivos que quizá nunca llegaron a la tabla. */
+export function trashFiles(db: Database, ids: string[]) {
+  return db.query("INSERT INTO trash SELECT unnest($1::uuid[]) ON CONFLICT DO NOTHING", [ids]);
+}
+
 export async function pendingTrash() {
   return (await pool.query<{ id: string }>("SELECT id FROM trash LIMIT 500")).rows;
 }

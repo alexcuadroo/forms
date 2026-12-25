@@ -1,6 +1,13 @@
-import { pool } from "./connection.ts";
-export async function migrate() {
-  await pool.query(`
+import { tx } from "./connection.ts";
+import { lockKey } from "./locks.ts";
+
+/**
+ * Migraciones en orden. Una vez desplegada, una entrada no se edita: los
+ * cambios de esquema se agregan al final. La primera es idempotente porque
+ * también se aplica sobre bases creadas antes de que existiera este registro.
+ */
+const migrations: string[] = [
+  `
 CREATE TABLE IF NOT EXISTS owners(id text PRIMARY KEY, quota bigint NOT NULL);
 CREATE TABLE IF NOT EXISTS forms(id uuid PRIMARY KEY, owner text NOT NULL REFERENCES owners, slug text UNIQUE, draft jsonb NOT NULL, revision int NOT NULL DEFAULT 0, version int NOT NULL DEFAULT 0, closed boolean NOT NULL DEFAULT false, updated timestamptz NOT NULL DEFAULT now());
 CREATE TABLE IF NOT EXISTS versions(form uuid REFERENCES forms, version int NOT NULL, body jsonb NOT NULL, PRIMARY KEY(form,version));
@@ -35,5 +42,28 @@ CREATE TABLE IF NOT EXISTS groups(
   created_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE(owner, name)
 );
-`);
+`,
+  `
+CREATE INDEX IF NOT EXISTS files_response ON files(response);
+CREATE INDEX IF NOT EXISTS files_token ON files(token);
+CREATE INDEX IF NOT EXISTS files_expires ON files(expires) WHERE expires IS NOT NULL;
+`,
+];
+
+export async function migrate() {
+  await tx(async (db) => {
+    // Dos procesos que arrancan a la vez no deben migrar en paralelo.
+    await lockKey(db, "forms:migrations");
+    await db.query(
+      "CREATE TABLE IF NOT EXISTS schema_migrations(version int PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())",
+    );
+    const { rows } = await db.query<{ version: number }>("SELECT version FROM schema_migrations");
+    const applied = new Set(rows.map((row) => row.version));
+    for (const [index, sql] of migrations.entries()) {
+      const version = index + 1;
+      if (applied.has(version)) continue;
+      await db.query(sql);
+      await db.query("INSERT INTO schema_migrations(version) VALUES($1)", [version]);
+    }
+  });
 }

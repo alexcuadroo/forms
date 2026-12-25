@@ -1,7 +1,7 @@
 import { ImagePlus } from "lucide-react";
 import { useId, useState } from "react";
 import { LoadingSpinner } from "../../components/LoadingSpinner";
-export function MediaPicker({ bg, id, asset, remove }: { bg: boolean; id: string; asset: (file: File | undefined, background: boolean) => Promise<void>; remove: () => void }) {
+export function MediaPicker({ bg = false, id, upload, remove }: { bg?: boolean; id: string; upload: (file: File) => Promise<void>; remove: () => void }) {
  const helpId = useId();
  const [uploading, setUploading] = useState(false);
  const [filename, setFilename] = useState("");
@@ -28,7 +28,7 @@ export function MediaPicker({ bg, id, asset, remove }: { bg: boolean; id: string
             if (!file) return;
             setFilename(file.name);
             setUploading(true);
-            try { await asset(file, bg); }
+            try { await upload(file); }
             finally { setUploading(false); }
           }}
         />

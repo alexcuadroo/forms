@@ -320,14 +320,14 @@
   border-radius: 999px;
   background: color-mix(in srgb, var(--accent) 8%, #fff);
   color: #2d4a3b;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 650;
 }
-.runner-worksheet .question-required {
+.runner-worksheet .question-meta .question-required {
   border: 0;
   padding: 0;
-  color: #68776d;
-  font-size: 12px;
+  color: #5f6d64;
+  font-size: 13px;
 }
 .runner .worksheet-reading-body {
   margin-top: 18px;
@@ -360,6 +360,8 @@
   font-size: 17px;
   line-height: 1.6;
   resize: vertical;
+  field-sizing: content;
+  max-height: 60dvh;
 }
 .runner-worksheet .answer-choice {
   border-color: #c6d0c1;
@@ -424,8 +426,9 @@
 }
 .worksheet-name-input::placeholder { color: #94a097; }
 .runner .worksheet-identification small {
-  color: #6b7a70;
-  font-size: 12.5px;
+  color: #5f6d64;
+  font-size: 13px;
+  font-weight: 400;
 }
 .runner .worksheet-identification .actions {
   margin-top: 6px;
@@ -495,8 +498,8 @@
 .review-copy > span {
   display: block;
   margin-bottom: 3px;
-  color: #718076;
-  font-size: 11.5px;
+  color: #5f6d64;
+  font-size: 12.5px;
   font-weight: 700;
 }
 .review-copy strong {
@@ -518,20 +521,19 @@
   white-space: pre-wrap;
 }
 .review-copy p.is-empty {
-  color: #8a7a5e;
+  color: #75643f;
   font-style: italic;
 }
-.review-list button {
+.runner .review-list button {
   flex-shrink: 0;
-  min-height: 36px;
+  min-height: 44px;
   padding: 6px 10px;
   font-size: 12.5px;
 }
 .review-actions { margin-top: 22px; }
 .completion-note {
   margin-top: 18px;
-  font-size: 13px;
-  opacity: 0.72;
+  font-size: 14px;
 }
 .activity-image {
   display: grid;
@@ -691,8 +693,12 @@
   align-items: flex-start;
   gap: 8px;
   margin: 0;
-  color: #6b7a70;
-  font-size: 12.5px;
+  padding: 12px 14px;
+  border: 1px solid #e6d3b5;
+  border-radius: 10px;
+  background: #fdf6e9;
+  color: #5b4630;
+  font-size: 14px;
   line-height: 1.5;
 }
 .worksheet-integrity-note svg {
@@ -792,6 +798,43 @@
   color: #fff;
 }
 .runner-complete.is-abandoned h1 { color: #6b2e13; }
+.runner-resumed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 14px;
+  width: min(100%, 820px);
+  margin: 14px auto 0;
+  padding: 8px 8px 8px 14px;
+  border: 1px solid #b9cdbd;
+  border-radius: 10px;
+  background: #eef4eb;
+  color: #202e29;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.runner .runner-resumed button { min-height: 44px; font-size: 14px; }
+.runner .answer-clear {
+  justify-self: start;
+  min-height: 44px;
+  padding: 6px 10px;
+  border-color: transparent;
+  background: transparent;
+  color: inherit;
+  font-size: 14px;
+  text-decoration: underline;
+}
+.runner .answer-clear[data-empty="true"] { visibility: hidden; }
+.runner .answer-clear:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
+.runner .review-blank {
+  margin: 0 0 16px;
+  color: #57665a;
+  font-size: 14px;
+}
+/* El paso nuevo se ve completo cuando el foco pasa al título. */
+.runner h1 { scroll-margin-top: 140px; }
+.runner .actions > .primary { margin-inline-start: 0; }
 @media (max-width: 760px) {
   .runner-worksheet .runner-student { display: none; }
   .runner-worksheet section { margin-block: 14px 28px; }
@@ -824,8 +867,9 @@
   .runner-worksheet .worksheet-review { min-height: 0; }
   .runner-worksheet .worksheet-reading-body { padding: 14px 15px; font-size: 16px; }
   .runner-worksheet .actions .primary { min-width: 0; }
-  .review-list li { flex-direction: column; gap: 8px; }
-  .review-list button { align-self: flex-end; }
+  .review-list li { gap: 8px; }
+  .runner .review-list button { width: 44px; padding: 0; }
+  .review-list button span { display: none; }
   .activity-image-button img { max-height: 42vh; }
   .image-zoom {
     width: 100vw;

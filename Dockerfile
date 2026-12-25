@@ -17,7 +17,7 @@ ENV VITE_APP_NAME=$VITE_APP_NAME
 ENV NEXT_PUBLIC_AUTH_URL=$NEXT_PUBLIC_AUTH_URL
 RUN --mount=type=cache,id=forms-pnpm,target=/pnpm/store,sharing=locked \
     pnpm install --frozen-lockfile --store-dir=/pnpm/store
-COPY tsconfig.json vite.config.ts index.html ./
+COPY tsconfig.json vite.config.ts vitest.config.ts index.html ./
 COPY src ./src
 COPY public ./public
 COPY server ./server

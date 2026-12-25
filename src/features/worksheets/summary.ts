@@ -1,19 +1,7 @@
+import type { WorksheetBlocks } from '../../../shared/api.ts';
 import type { Q } from '../../models/forms';
 
-export type WorksheetBlocks = {
-  info: number;
-  long: number;
-  short: number;
-  bool: number;
-  choice: number;
-  file: number;
-  exercise: number;
-  wordSearch: number;
-  crossword: number;
-  fillBlanks: number;
-  matchColumns: number;
-  sentenceOrder: number;
-};
+export type { WorksheetBlocks };
 
 export const emptyBlocks = (): WorksheetBlocks => ({
   info: 0,

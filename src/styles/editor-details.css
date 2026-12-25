@@ -20,6 +20,16 @@
 .question-list button { border: 0; background: transparent; text-align: left; align-items: start; }
 .question-list button.active, .question-list button:hover { background: #e7eee5; }
 .question-list-label { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.question-list-text { display: grid; gap: 3px; min-width: 0; }
+.question-list-text small { color: #57665a; font-size: 12px; font-weight: 400; letter-spacing: 0; }
+.options-editor { display: grid; gap: 8px; justify-items: start; }
+.options-editor ul { display: grid; gap: 8px; width: 100%; margin: 0; padding: 0; list-style: none; }
+.options-editor li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; }
+.options-editor li button { width: 44px; padding: 0; }
+.options-editor li small { grid-column: 1 / -1; color: #923e31; font-weight: 400; letter-spacing: 0; }
+.options-editor input[aria-invalid="true"] { border-color: #923e31; }
+.options-editor .field-hint { margin: 0; }
+.fields-legend { margin: 0 0 4px; }
 .question-number { min-width: 26px; height: 26px; font-size: 12px; }
 .active .question-number { background: #2b5946; color: white; }
 .question-panel .question-add { flex-shrink: 0; margin: 10px 0 0; justify-content: center; }

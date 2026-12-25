@@ -1,240 +1,173 @@
 import { toast } from "sonner";
-import { useState, useEffect, useRef } from "react";
-import { visible, answerError } from "../../../shared/forms.ts";
-import { cleanStudentName } from '../../../shared/worksheet-exercises.ts';
-import { api, upload } from "../../api/client";
+import { useEffect, useReducer, useRef, useState } from "react";
+import { answerError, visible } from "../../../shared/forms.ts";
+import { cleanStudentName } from "../../../shared/worksheet-exercises.ts";
+import { api, maxUploadBytes, upload } from "../../api/client";
+import { useOperation } from "../../hooks/useOperation";
+import { useUnloadWarning } from "../../hooks/useUnloadWarning";
 import { msg } from "../../utils/errors";
-import { type Draft, type Answer, type Answers, type Q } from "../../models/forms";
+import type { Answer, Draft, Q } from "../../models/forms";
+import { clearAttempt, saveAttempt, type Attempt } from "./attempt";
+import { answersAfter, droppedFiles, firstIssue, initialRunner, normalizedAnswer, normalizedAnswers, runnerReducer } from "./runnerState";
 import { useIntegrityGuard } from "./useIntegrityGuard";
-export function useRunner(
-  draft: Draft,
-  slug: string | undefined,
-  version: number,
-  requiresStudentName = false,
-) {
-  const [answers, setAnswers] = useState<Answers>({}),
-    [index, go] = useState(requiresStudentName ? -1 : 0),
-    [operation, setOperation] = useState<"" | "upload" | "submit" | "abandon">(""),
-    [error, setError] = useState(""),
-    [done, finish] = useState(false),
-    [abandoned, setAbandoned] = useState(false),
-    [integrityBlocked, setIntegrityBlocked] = useState(false),
-    [reviewing, setReviewing] = useState(false),
-    [fromReview, setFromReview] = useState(false),
-    [names, setNames] = useState<Record<string, string>>({}),
-    [studentName, setStudentName] = useState('');
-  const [token] = useState(() => crypto.randomUUID()),
-    focus = useRef<HTMLHeadingElement>(null),
-    lock = useRef(false);
-  const busy = operation !== "";
-  const list: Q[] = visible(draft.questions, answers),
-    q = list[index];
+
+export type RunnerOptions = {
+  draft: Draft;
+  /** Sin enlace público es una vista previa: no se envía nada. */
+  slug?: string;
+  version: number;
+  requiresStudentName: boolean;
+  /** Avance recuperado de una carga anterior de la página. */
+  saved?: Attempt;
+};
+
+export function useRunner({ draft, slug, version, requiresStudentName, saved }: RunnerOptions) {
+  const [state, dispatch] = useReducer(runnerReducer, undefined, () => restored(saved) ?? initialRunner(requiresStudentName));
+  const { operation, busy, run } = useOperation<"upload" | "submit" | "abandon">();
+  const [token] = useState(() => saved?.token ?? crypto.randomUUID());
+  const focus = useRef<HTMLHeadingElement>(null);
+  const { phase, index, answers } = state;
+  const list = visible(draft.questions, answers);
+  const question: Q | undefined = list[index];
+  const answering = phase === "question" || phase === "review";
+  const base = "/public/" + slug;
+
   const guard = useIntegrityGuard({
-    enabled:
-      Boolean(slug) &&
-      requiresStudentName &&
-      index >= 0 &&
-      !done &&
-      !integrityBlocked &&
-      !busy,
+    enabled: Boolean(slug) && requiresStudentName && answering && !busy,
+    initialLosses: saved?.losses ?? 0,
     onExceeded: (losses) => void abandon(losses),
   });
+  useUnloadWarning(Boolean(slug) && answering && (requiresStudentName || Object.keys(answers).length > 0));
   useEffect(() => {
     focus.current?.focus();
-  }, [index, done, integrityBlocked]);
-  const image = (id: string) =>
-    slug
-      ? "/api/public/" + slug + "/media/" + version + "/" + id
-      : "/api/admin/files/" + id;
-  const remove = (id: string) => {
+  }, [phase, index]);
+
+  const { losses } = guard;
+  useEffect(() => {
+    if (!slug) return;
+    if (state.phase === "submitted" || state.phase === "abandoned") clearAttempt(slug, version);
+    else saveAttempt(slug, version, { token, losses, state });
+  }, [slug, version, token, losses, state]);
+
+  const fail = (error: unknown) => dispatch({ type: "fail", error: msg(error) });
+
+  function update(value: Answer, filename?: string) {
+    if (!question) return;
+    const { id } = question;
     if (slug)
-      void api(
-        "/public/" + slug + "/upload/" + token + "/" + id,
-        "DELETE",
-      ).catch(() => {});
-  };
-  function update(value: Answer) {
-    setError("");
-    const next = { ...answers, [q.id]: value },
-      ids = new Set(visible(draft.questions, next).map((p: Q) => p.id));
-    for (const p of draft.questions)
-      if (!ids.has(p.id)) {
-        if (p.type === "file" && next[p.id]) remove(String(next[p.id]));
-        delete next[p.id];
-      }
-    if (q.type === "file" && answers[q.id] && answers[q.id] !== value)
-      remove(String(answers[q.id]));
-    setAnswers(next);
-    toast.dismiss(q.id);
+      for (const file of droppedFiles(draft.questions, answers, answersAfter(draft.questions, answers, id, value)))
+        // Si falla, el servidor lo descarta al vencer.
+        api(`${base}/upload/${token}/${file}`, "DELETE").catch(() => {});
+    dispatch({ type: "answer", id, value, filename, questions: draft.questions });
   }
-  async function advance() {
-    if (lock.current) return;
-    if (index === -1) {
-      if (!cleanStudentName(studentName)) { setError('Ingresá un nombre válido para el estudiante (hasta 120 caracteres).'); return; }
-      setError('');
-      go(0);
-      return;
-    }
-    if (!q) return;
-    const issue = answerError(q, answers[q.id]);
+
+  function start() {
+    if (cleanStudentName(state.studentName)) dispatch({ type: "start" });
+    else fail(new Error("Ingresá un nombre válido para el estudiante (hasta 120 caracteres)."));
+  }
+
+  function advance() {
+    if (busy || !question) return;
+    const value = normalizedAnswer(question, answers[question.id]);
+    if (value !== undefined && value !== answers[question.id]) update(value);
+    const issue = answerError(question, value);
     if (issue) {
-      setError(issue);
-      focus.current?.focus();
-      return;
-    }
-    if (index < list.length - 1) {
-      if (fromReview) {
-        setFromReview(false);
-        setReviewing(true);
-        return;
-      }
-      go(index + 1);
-      return;
-    }
-    if (requiresStudentName) {
-      setError("");
-      setFromReview(false);
-      setReviewing(true);
-      return;
-    }
-    await submit();
+      fail(new Error(issue));
+      focus.current
+        ?.closest("section")
+        ?.querySelector<HTMLElement>(".answer-fieldset :is(input, textarea, select, button)")
+        ?.focus();
+    } else if (state.fromReview) dispatch({ type: "review" });
+    else if (index < list.length - 1) dispatch({ type: "goTo", index: index + 1 });
+    else if (requiresStudentName) dispatch({ type: "review" });
+    else void submit();
   }
-  async function submit() {
-    if (lock.current) return;
-    setFromReview(false);
-    const current = visible(draft.questions, answers);
-    const missing = current.findIndex((item: Q) => item.type !== "info" && answerError(item, answers[item.id]));
-    if (missing >= 0) {
-      const issue = answerError(current[missing], answers[current[missing].id]);
-      setReviewing(false);
-      go(missing);
-      setError(issue ?? "");
-      return;
-    }
-    lock.current = true;
-    setOperation("submit");
-    try {
-      if (slug)
-        await api("/public/" + slug + "/responses", "POST", {
-          token,
-          version,
-          answers,
-          ...(requiresStudentName
-            ? {
-                studentName: cleanStudentName(studentName),
-                focusLosses: guard.losses,
-              }
-            : {}),
-        });
-      toast.success(
-        slug
-          ? requiresStudentName
-            ? "Ficha enviada."
-            : "Respuesta enviada."
-          : "Vista previa completada.",
-      );
-      finish(true);
-    } catch (e) {
-      setError(msg(e));
-    } finally {
-      lock.current = false;
-      setOperation("");
-    }
-  }
-  async function abandon(losses: number) {
-    if (lock.current) return;
-    lock.current = true;
-    setError("");
-    setReviewing(false);
-    setFromReview(false);
-    setIntegrityBlocked(true);
-    setOperation("abandon");
-    try {
-      if (slug)
-        await api("/public/" + slug + "/abandon", "POST", {
-          token,
-          version,
-          focusLosses: losses,
-          studentName: cleanStudentName(studentName),
-        });
-      setAbandoned(true);
-      finish(true);
-      toast.error("La ficha se envió vacía por salir repetidamente.");
-    } catch (e) {
-      setError(msg(e));
-    } finally {
-      lock.current = false;
-      setOperation("");
-    }
-  }
-  function editStep(at: number) {
-    setError("");
-    setFromReview(true);
-    setReviewing(false);
-    go(at);
-  }
-  function backToLast() {
-    setError("");
-    setFromReview(false);
-    setReviewing(false);
-    go(Math.max(0, list.length - 1));
-  }
-  async function uploadFile(file: File | undefined) {
-    if (!file || lock.current || !q) return;
-    setOperation("upload");
-    lock.current = true;
-    try {
-      if (file.size > 1e7) throw Error("El archivo supera los 10 MB.");
-      update(
-        slug
-          ? await upload(
-              `/public/${slug}/upload/${version}/${q.id}/${token}`,
-              file,
-            )
-          : crypto.randomUUID(),
-      );
-      setNames({ ...names, [q.id]: file.name });
-    } catch (error) {
-      setError(msg(error));
-    } finally {
-      setOperation("");
-      lock.current = false;
-    }
-  }
+
   function previous() {
-    if (lock.current || index <= (requiresStudentName ? -1 : 0)) return;
-    setError("");
-    setFromReview(false);
-    go(index - 1);
+    if (busy) return;
+    if (index > 0) dispatch({ type: "goTo", index: index - 1 });
+    else if (requiresStudentName) dispatch({ type: "cover" });
   }
+
+  function submit() {
+    // El último cambio todavía puede no estar en `answers`: se normaliza acá.
+    const final = normalizedAnswers(draft.questions, answers);
+    const issue = firstIssue(draft, final);
+    if (issue) {
+      dispatch({ type: "goTo", ...issue });
+      return;
+    }
+    return run("submit", async () => {
+      if (slug)
+        await api(`${base}/responses`, "POST", {
+          token,
+          version,
+          answers: final,
+          ...(requiresStudentName && {
+            studentName: cleanStudentName(state.studentName),
+            focusLosses: guard.losses,
+          }),
+        });
+      dispatch({ type: "finish", phase: "submitted" });
+      toast.success(!slug ? "Vista previa completada." : requiresStudentName ? "Ficha enviada." : "Respuesta enviada.");
+    }, fail);
+  }
+
+  function abandon(losses: number) {
+    return run("abandon", async () => {
+      dispatch({ type: "block" });
+      await api(`${base}/abandon`, "POST", {
+        token,
+        version,
+        answers: normalizedAnswers(draft.questions, answers),
+        focusLosses: losses,
+        studentName: cleanStudentName(state.studentName),
+      });
+      dispatch({ type: "finish", phase: "abandoned" });
+      toast.error("La ficha se cerró por salir repetidamente. Se entregó lo que habías respondido.");
+    }, fail);
+  }
+
+  function uploadFile(file: File | undefined) {
+    if (!file || !question) return;
+    const { id } = question;
+    return run("upload", async () => {
+      if (file.size > maxUploadBytes) throw new Error("El archivo supera los 10 MB.");
+      update(
+        slug ? await upload(`${base}/upload/${version}/${id}/${token}`, file) : crypto.randomUUID(),
+        file.name,
+      );
+    }, fail);
+  }
+
   return {
-    uploadFile,
-    answers,
-    index,
-    previous,
+    ...state,
+    list,
+    question,
     busy,
     operation,
-    error,
-    done,
-    abandoned,
-    integrityBlocked,
+    focus,
     integrityWarning: guard.warning,
     dismissIntegrityWarning: guard.dismissWarning,
     focusLosses: guard.losses,
-    abandon,
-    reviewing,
-    fromReview,
-    names,
-    focus,
-    list,
-    q,
-    image,
+    image: (id: string) => (slug ? `/api${base}/media/${version}/${id}` : "/api/admin/files/" + id),
+    setStudentName: (value: string) => dispatch({ type: "name", value }),
+    start,
     update,
     advance,
+    previous,
     submit,
-    editStep,
-    backToLast,
-    studentName,
-    updateStudentName: (name: string) => { setStudentName(name); setError(''); },
+    abandon,
+    uploadFile: (file: File | undefined) => void uploadFile(file),
+    editStep: (step: number) => dispatch({ type: "goTo", index: step, fromReview: true }),
+    backToLast: () => dispatch({ type: "goTo", index: Math.max(0, list.length - 1) }),
   };
 }
+
+function restored(saved?: Attempt) {
+  if (!saved) return undefined;
+  const { state } = saved;
+  // El cierre quedó sin confirmar: se ofrece reintentar.
+  return state.phase === "blocked" ? { ...state, error: state.error || "El cierre quedó sin registrar." } : { ...state, error: "" };
+}
+export type RunnerController = ReturnType<typeof useRunner>;

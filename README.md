@@ -58,13 +58,13 @@ pnpm dev:api
 pnpm dev
 ```
 
-Abrí `http://localhost:5173`. La API escucha en `http://localhost:3000` y Vite
-redirige `/api` hacia ella. Las migraciones se aplican al arrancar la API.
+Abrí `http://localhost:5174`. Vite redirige `/api` a `http://localhost:3002`, así
+que `.env` debe usar `PORT=3002` y `PUBLIC_ORIGIN=http://localhost:5174`. Las migraciones se aplican al arrancar la API.
 
 El panel privado se autentica contra
 [auth-v2](https://auth.edualex.uy) con el SDK `@alexndh/auth`; los detalles
 están en [docs/auth.md](docs/auth.md). El formulario público funciona sin auth:
-se accede desde `http://localhost:5173/<slug>`.
+se accede desde `http://localhost:5174/<slug>`.
 
 ## Scripts
 
@@ -74,7 +74,8 @@ se accede desde `http://localhost:5173/<slug>`.
 | `pnpm dev:api` | API con recarga automática. |
 | `pnpm build` | Verifica TypeScript y compila el frontend. |
 | `pnpm start` | Sirve la compilación de producción con Express. |
-| `pnpm test` | Ejecuta las pruebas del dominio y de la API. |
+| `pnpm lint` | Revisa el código con oxlint, incluidas las reglas de hooks. |
+| `pnpm test` | Ejecuta las pruebas del dominio, la API y la interfaz. |
 
 Para servir producción localmente, ejecutá `pnpm build` y luego `pnpm start`.
 
@@ -145,7 +146,8 @@ pnpm test
 
 Las pruebas de API sustituyen PostgreSQL y auth-v2 por dobles locales. Recorren
 las capas reales de la API, pero no reemplazan una prueba de integración con
-PostgreSQL ni con auth-v2.
+PostgreSQL ni con auth-v2. Las de `tests/ui` montan los componentes con Vitest y
+jsdom.
 
 ## Estructura
 

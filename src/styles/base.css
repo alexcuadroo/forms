@@ -1,5 +1,10 @@
 * {
   box-sizing: border-box;
+  scrollbar-width: thin;
+}
+html {
+  scrollbar-gutter: stable;
+  scrollbar-color: #a9b8ab transparent;
 }
 body {
   margin: 0;
