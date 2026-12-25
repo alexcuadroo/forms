@@ -13,11 +13,15 @@
     "dev:api": "node --conditions=react-server --watch --env-file-if-exists=.env server/index.ts",
     "build": "tsc && vite build",
     "start": "node --conditions=react-server --env-file-if-exists=.env server/index.ts",
-    "test": "node --conditions=react-server --test tests/*.test.ts"
+    "lint": "oxlint",
+    "test": "pnpm test:domain && pnpm test:ui",
+    "test:domain": "node --conditions=react-server --test tests/*.test.ts",
+    "test:ui": "vitest run"
   },
   "dependencies": {
     "@alexndh/auth": "^0.1.3",
     "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
     "file-type": "^22.3.0",
     "lucide-react": "^1.72.0",
     "pg": "^8.23.1",
@@ -26,12 +30,16 @@
     "sonner": "^2.0.8"
   },
   "devDependencies": {
+    "@testing-library/react": "^16.3.3",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.6",
     "@types/pg": "^8.23.1",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "jsdom": "^31.3.0",
+    "oxlint": "^1.99.0",
     "typescript": "7.0.2",
-    "vite": "^8.3.8"
+    "vite": "^8.3.8",
+    "vitest": "^5.1.2"
   }
 }

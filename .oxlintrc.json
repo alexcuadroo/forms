@@ -1,0 +1,17 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["react", "typescript", "import", "jsx-a11y", "unicorn"],
+  "categories": { "correctness": "error" },
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error",
+    "typescript/no-explicit-any": "error",
+    "import/no-cycle": "error",
+    "jsx-a11y/prefer-tag-over-role": "off",
+    "jsx-a11y/media-has-caption": "off",
+    "jsx-a11y/iframe-has-title": "off",
+    "jsx-a11y/no-noninteractive-element-interactions": "off"
+  },
+  "overrides": [{ "files": ["tests/**"], "rules": { "typescript/no-explicit-any": "off" } }],
+  "ignorePatterns": ["dist", "node_modules"]
+}

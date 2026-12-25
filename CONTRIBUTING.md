@@ -32,12 +32,14 @@ La integración con auth-v2 está documentada en
 ## Antes de abrir un pull request
 
 ```bash
+pnpm lint
 pnpm build
 pnpm test
 ```
 
 `pnpm build` verifica TypeScript y compila el frontend. `pnpm test` ejecuta el
-dominio y las regresiones HTTP.
+dominio, las regresiones HTTP y las pruebas de interfaz. `pnpm lint` incluye las
+reglas de hooks de React.
 
 ## Convenciones
 

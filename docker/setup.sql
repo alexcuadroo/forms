@@ -14,6 +14,6 @@ GRANT USAGE, CREATE ON SCHEMA public TO forms_app;
 SELECT format('ALTER TABLE public.%I OWNER TO forms_app', tablename)
 FROM pg_tables
 WHERE schemaname = 'public' AND tableowner = 'forms'
-  AND tablename IN ('owners', 'forms', 'versions', 'responses', 'files', 'trash')
+  AND tablename IN ('owners', 'forms', 'versions', 'responses', 'files', 'trash', 'worksheet_imports', 'groups', 'schema_migrations')
 \gexec
 COMMIT;

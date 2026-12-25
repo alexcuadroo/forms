@@ -1,11 +1,13 @@
 import { limit } from "../storage/files.ts";
 import express from "express";
+import { lookupLimit, submitLimit, uploadLimit } from "../middleware/limits.ts";
 import * as controllers from "../controllers/public.ts";
 export const router = express.Router({ mergeParams: true });
 const raw = express.raw({ type: "application/octet-stream", limit });
+router.use(lookupLimit);
 router.get("/", controllers.getPublishedForm);
 router.get("/media/:version/:file", controllers.getPublicMedia);
-router.post("/upload/:version/:question/:token", raw, controllers.uploadAnswer);
+router.post("/upload/:version/:question/:token", uploadLimit, raw, controllers.uploadAnswer);
 router.delete("/upload/:token/:file", controllers.deleteUpload);
-router.post("/responses", controllers.submitResponse);
-router.post("/abandon", controllers.abandonResponse);
+router.post("/responses", submitLimit, controllers.submitResponse);
+router.post("/abandon", submitLimit, controllers.abandonResponse);

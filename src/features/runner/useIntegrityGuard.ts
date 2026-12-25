@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 /**
  * Detects the moments a student leaves the activity tab or window. It is a
@@ -8,18 +8,20 @@ import { useEffect, useRef, useState } from "react";
  */
 export function useIntegrityGuard({
   enabled,
+  initialLosses,
   onExceeded,
 }: {
   enabled: boolean;
+  /** Salidas de antes de recargar la página. */
+  initialLosses: number;
   onExceeded: (losses: number) => void;
 }) {
-  const [losses, setLosses] = useState(0);
+  const [losses, setLosses] = useState(initialLosses);
   const [warning, setWarning] = useState<number | null>(null);
-  const lossesRef = useRef(0);
+  const lossesRef = useRef(initialLosses);
   const warningRef = useRef(false);
-  const onExceededRef = useRef(onExceeded);
   const resetEpisode = useRef<() => void>(() => undefined);
-  onExceededRef.current = onExceeded;
+  const exceeded = useEffectEvent(onExceeded);
 
   useEffect(() => {
     if (!enabled) return;
@@ -27,7 +29,16 @@ export function useIntegrityGuard({
     let suppressTimer: number | undefined;
     let episode = false;
     let suppress = false;
-    let disposed = false;
+    const pending = new Set<number>();
+
+    /** Como setTimeout, pero se cancela junto con el efecto. */
+    function later(task: () => void, delay: number) {
+      const id = window.setTimeout(() => {
+        pending.delete(id);
+        task();
+      }, delay);
+      pending.add(id);
+    }
 
     function clearTimer() {
       if (timer !== undefined) window.clearTimeout(timer);
@@ -35,7 +46,7 @@ export function useIntegrityGuard({
     }
 
     function countLeave() {
-      if (disposed || suppress || episode || warningRef.current) return;
+      if (suppress || episode || warningRef.current) return;
       const hidden = document.visibilityState === "hidden";
       if (!hidden && document.hasFocus()) return;
       episode = true;
@@ -43,7 +54,7 @@ export function useIntegrityGuard({
       lossesRef.current = next;
       setLosses(next);
       if (next >= 3) {
-        onExceededRef.current(next);
+        exceeded(next);
       } else {
         warningRef.current = true;
         setWarning(next);
@@ -61,7 +72,7 @@ export function useIntegrityGuard({
         schedule(2000);
       } else {
         clearTimer();
-        if (!suppress) window.setTimeout(() => { episode = false; }, 500);
+        if (!suppress) later(() => { episode = false; }, 500);
       }
     }
 
@@ -73,8 +84,13 @@ export function useIntegrityGuard({
 
     function focus() {
       clearTimer();
-      window.setTimeout(() => { if (!suppress) episode = false; }, 500);
-      window.setTimeout(() => { suppress = false; }, 1000);
+      later(() => { if (!suppress) episode = false; }, 500);
+      // Volver del selector sin elegir un archivo también reactiva el control.
+      later(() => {
+        if (!suppress) return;
+        suppress = false;
+        episode = false;
+      }, 1000);
     }
 
     function isFilePicker(target: EventTarget | null) {
@@ -97,15 +113,10 @@ export function useIntegrityGuard({
 
     function fileDone(event: Event) {
       if (!isFilePicker(event.target)) return;
-      window.setTimeout(() => {
+      later(() => {
         suppress = false;
         episode = false;
       }, 800);
-    }
-
-    function beforeUnload(event: BeforeUnloadEvent) {
-      event.preventDefault();
-      event.returnValue = "";
     }
 
     resetEpisode.current = () => {
@@ -115,21 +126,21 @@ export function useIntegrityGuard({
     document.addEventListener("visibilitychange", visibility);
     window.addEventListener("blur", blur);
     window.addEventListener("focus", focus);
-    window.addEventListener("beforeunload", beforeUnload);
     document.addEventListener("pointerdown", fileIntent, true);
     document.addEventListener("click", fileIntent, true);
     document.addEventListener("change", fileDone, true);
+    document.addEventListener("cancel", fileDone, true);
     return () => {
-      disposed = true;
+      for (const id of pending) window.clearTimeout(id);
       clearTimer();
       if (suppressTimer !== undefined) window.clearTimeout(suppressTimer);
       document.removeEventListener("visibilitychange", visibility);
       window.removeEventListener("blur", blur);
       window.removeEventListener("focus", focus);
-      window.removeEventListener("beforeunload", beforeUnload);
       document.removeEventListener("pointerdown", fileIntent, true);
       document.removeEventListener("click", fileIntent, true);
       document.removeEventListener("change", fileDone, true);
+      document.removeEventListener("cancel", fileDone, true);
     };
   }, [enabled]);
 

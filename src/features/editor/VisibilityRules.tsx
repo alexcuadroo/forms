@@ -1,7 +1,7 @@
 import { Plus, Trash2 } from "lucide-react";
 import { choice, options, operators } from "../../../shared/forms.ts";
 import type { Q, Rule } from "../../models/forms";
-export function VisibilityRules({ q, prior, edit, rule }: { q: Q; prior: Q[]; edit: (patch: Partial<Q>) => void; rule: (index: number, patch: Partial<Rule>) => void }) {
+export function VisibilityRules({ q, prior, edit, editRule }: { q: Q; prior: Q[]; edit: (patch: Partial<Q>) => void; editRule: (index: number, patch: Partial<Rule>) => void }) {
  const sources = prior.map((question, index) => ({ question, number: index + 1 })).filter(({ question }) => operators(question.type).length > 0);
  const first = sources[0]?.question;
  return <>
@@ -29,7 +29,7 @@ export function VisibilityRules({ q, prior, edit, rule }: { q: Q; prior: Q[]; ed
                             const p = prior.find(
                               (x) => x.id === e.target.value,
                             )!;
-                            rule(i, {
+                            editRule(i, {
                               source: p.id,
                               op: operators(p.type)[0],
                               value: "",
@@ -45,7 +45,7 @@ export function VisibilityRules({ q, prior, edit, rule }: { q: Q; prior: Q[]; ed
                         <select
                           aria-label="Operador"
                           value={r.op}
-                          onChange={(e) => rule(i, { op: e.target.value })}
+                          onChange={(e) => editRule(i, { op: e.target.value })}
                         >
                           {operators(src.type).map((op) => (
                             <option key={op}>{op}</option>
@@ -57,7 +57,7 @@ export function VisibilityRules({ q, prior, edit, rule }: { q: Q; prior: Q[]; ed
                               aria-label="Valor"
                               value={r.value}
                               onChange={(e) =>
-                                rule(i, { value: e.target.value })
+                                editRule(i, { value: e.target.value })
                               }
                             >
                               <option value="">Elegí un valor</option>
@@ -70,7 +70,7 @@ export function VisibilityRules({ q, prior, edit, rule }: { q: Q; prior: Q[]; ed
                               aria-label="Valor"
                               value={r.value}
                               onChange={(e) =>
-                                rule(i, { value: e.target.value })
+                                editRule(i, { value: e.target.value })
                               }
                             />
                           ))}

@@ -29,8 +29,9 @@ function options(req: Request) {
   };
 }
 
-function unavailable(): never {
-  return fail(503, "El servicio de autenticación no está disponible.");
+/** La causa solo llega al log: el cliente recibe el mensaje genérico. */
+function unavailable(cause: unknown): never {
+  return fail(503, "El servicio de autenticación no está disponible.", cause);
 }
 
 /** Falla cerrado ante cualquier problema de configuración o red del SDK. */
@@ -38,7 +39,7 @@ async function guard<T>(operation: Promise<T>) {
   try {
     return await operation;
   } catch (error) {
-    if (error instanceof AuthServiceError) unavailable();
+    if (error instanceof AuthServiceError) unavailable(error);
     throw error;
   }
 }
@@ -71,9 +72,9 @@ export async function revokeSession(req: Request) {
       body: "{}",
       signal: AbortSignal.timeout(authTimeoutMs),
     });
-  } catch {
-    unavailable();
+  } catch (error) {
+    unavailable(error);
   }
-  if (!response.ok) unavailable();
+  if (!response.ok) unavailable(`sign-out respondió ${response.status}`);
   return response.headers.getSetCookie();
 }

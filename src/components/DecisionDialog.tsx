@@ -1,4 +1,5 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
+import { useModalDialog } from "../hooks/useModalDialog";
 type Decision = {
   title: string;
   description: string;
@@ -15,14 +16,7 @@ export function useDecision() {
 }
 
 function DecisionDialog({ decision, dismiss }: { decision: Decision; dismiss: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null);
-
-  useEffect(() => {
-    const dialog = ref.current!;
-    dialog.showModal();
-    return () => dialog.close();
-  }, []);
-
+  const ref = useModalDialog();
   return (
     <dialog ref={ref} className="decision-dialog" aria-labelledby="decision-title"
       aria-describedby="decision-description" onCancel={dismiss}>
@@ -42,9 +36,9 @@ function DecisionDialog({ decision, dismiss }: { decision: Decision; dismiss: ()
 export function DecisionProvider({ children }: { children: ReactNode }) {
   const [decision, setDecision] = useState<Decision | null>(null);
   return (
-    <DecisionContext.Provider value={setDecision}>
+    <DecisionContext value={setDecision}>
       {children}
       {decision && <DecisionDialog decision={decision} dismiss={() => setDecision(null)} />}
-    </DecisionContext.Provider>
+    </DecisionContext>
   );
 }

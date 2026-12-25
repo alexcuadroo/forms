@@ -17,7 +17,7 @@ test("API conserva autenticación, publicación, resultados y reglas de borrado"
   >();
   const statements: string[] = [];
   const imports = new Map<string, { id: string; form_id: string | null; complete: boolean; media: object }>();
-  const submissions = new Map<string, { id: string; form: string; version: number; answers: object; student_name: string | null }>();
+  const submissions = new Map<string, { id: string; form: string; version: number; answers: object; student_name: string | null; abandoned: boolean }>();
   const user = {
     id: "teacher",
     name: "Docente",
@@ -99,7 +99,7 @@ test("API conserva autenticación, publicación, resultados y reglas de borrado"
       const submitted = submissions.get(args[0]);
       if (submitted) rows = [{ slug: forms.get(submitted.form)?.slug }];
     } else if (sql.startsWith('INSERT INTO responses')) {
-      submissions.set(args[0], { id: args[0], form: args[1], version: args[2], answers: args[3], student_name: args[4] });
+      submissions.set(args[0], { id: args[0], form: args[1], version: args[2], answers: args[3], student_name: args[4], abandoned: args[6] });
     } else if (sql.startsWith('SELECT * FROM responses WHERE form')) {
       rows = [...submissions.values()].filter(response => response.form === args[0]);
     } else if (sql.startsWith("SELECT * FROM forms WHERE id")) {
@@ -338,10 +338,39 @@ test("API conserva autenticación, publicación, resultados y reglas de borrado"
     assert.equal(saved[0].student_name, 'Ana Ñíguez');
     assert.equal(saved[0].score.correct, 1);
     assert.equal(saved[0].score.total, 1);
+    // El cierre por salidas guarda lo válido, omite el resto y no pisa una entrega.
+    const readingId = teacher.draft.questions[2].id;
+    const abandoned = { token: randomUUID(), version: 1, studentName: 'Beto', focusLosses: 3, answers: { [questionId]: ['0,0:0,2'], [readingId]: { roto: 1 }, ajena: 'x' } };
+    assert.equal((await request(`${publicUrl}/abandon`, 'POST', abandoned)).status, 200);
+    assert.equal((await request(`${publicUrl}/abandon`, 'POST', { ...abandoned, token: randomUUID(), answers: undefined, studentName: 'Caro' })).status, 200);
+    assert.equal((await request(`${publicUrl}/abandon`, 'POST', { ...abandoned, token: response.token })).status, 200);
+    const closed = (await request(`/admin/forms/${formId}/results`)).body.rows;
+    const of = (name: string) => closed.find((row: { student_name: string }) => row.student_name === name);
+    assert.equal(closed.length, 3);
+    assert.deepEqual(of('Beto').answers, { [questionId]: ['0,0:0,2'] });
+    assert.equal(of('Beto').abandoned, true);
+    assert.equal(of('Beto').score.correct, 1);
+    assert.deepEqual(of('Caro').answers, {});
+    assert.equal(of('Ana Ñíguez').abandoned, false);
     assert.doesNotMatch(JSON.stringify((await request(publicUrl)).body), /Ana Ñíguez/);
     await request(`/admin/forms/${formId}/state`, 'POST', { closed: true });
     assert.equal((await request(`/admin/forms/${formId}`, 'DELETE', { closed: true })).status, 200);
     assert.equal((await sendImport(secret)).status, 410);
     assert.notEqual((await sendImport(secret, randomUUID())).body.formId, formId);
+  });
+
+  await t.test('rechaza identificadores inválidos sin llegar a la base', async () => {
+    const form = (await request('/admin/forms', 'POST')).body.id;
+    assert.equal((await request(`/admin/forms/${form}/results`)).body.title, blank().title);
+    assert.equal((await request(`/admin/forms/${form}/state`, 'POST')).status, 400);
+    assert.equal((await request(`/admin/forms/${form}/results/no-es-un-id`, 'DELETE')).status, 404);
+    assert.equal((await request('/public/abcd/upload/no/tampoco', 'DELETE')).status, 400);
+  });
+
+  await t.test('frena la búsqueda automatizada de enlaces', async () => {
+    const statuses = [];
+    for (let i = 0; i < 101; i++) statuses.push((await request('/public/zzzz')).status);
+    assert.equal(statuses[0], 404);
+    assert.equal(statuses.at(-1), 429);
   });
 });

@@ -1,11 +1,14 @@
 import { pool, first } from "../database/connection.ts";
 import type { Database } from "../database/connection.ts";
+import type { ResultFile, ResultRow, ResultVersion } from "../../shared/api.ts";
 import type { Answers } from "../../shared/forms.ts";
 export async function resultsFor(form: string) {
-  const versions = (await pool.query("SELECT version,body FROM versions WHERE form=$1 ORDER BY version DESC", [form])).rows;
-  const rows = (await pool.query("SELECT * FROM responses WHERE form=$1 ORDER BY created DESC", [form])).rows;
-  const files = (await pool.query("SELECT id,name,mime,bytes FROM files WHERE form=$1 AND response IS NOT NULL", [form])).rows;
-  return { versions, rows, files };
+  const [versions, rows, files] = await Promise.all([
+    pool.query<ResultVersion>("SELECT version,body FROM versions WHERE form=$1 ORDER BY version DESC", [form]),
+    pool.query<ResultRow>("SELECT * FROM responses WHERE form=$1 ORDER BY created DESC", [form]),
+    pool.query<ResultFile>("SELECT id,name,mime,bytes FROM files WHERE form=$1 AND response IS NOT NULL", [form]),
+  ]);
+  return { versions: versions.rows, rows: rows.rows, files: files.rows };
 }
 
 export function deleteResponse(db: Database, form: string, response: string) {

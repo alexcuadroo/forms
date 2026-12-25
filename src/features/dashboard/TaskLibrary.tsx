@@ -1,64 +1,49 @@
 import { useState, type FormEvent } from "react";
 import { ClipboardList, Plus, Trash2, Users, FolderOpen } from "lucide-react";
 import { toast } from "sonner";
-import { api } from "../../api/client";
-import { msg } from "../../utils/errors";
-import { useResource } from "../../hooks/useResource";
+import { useDecision } from "../../components/DecisionDialog";
 import { categories } from "../../../shared/forms.ts";
 import { blankTask, maxGroupName, maxTaskItems, taskFormats, taskIssue, type TaskFormat, type TaskTemplate } from "../../../shared/tasks.ts";
 import { FormRow } from "./FormRow";
-import type { Dashboard, Row } from "./types";
-import type { useDashboard } from "./useDashboard";
+import type { Group } from "./types";
+import { useGroups } from "./useGroups";
+import type { Library } from "./useLibrary";
 
-type Group = { id: string; name: string };
-type Props = {
-  data?: Dashboard;
-  rows: Row[];
-  failed: boolean;
-  reload: () => void;
-  actions: ReturnType<typeof useDashboard>;
-};
+const toggle = (list: string[], value: string) =>
+  list.includes(value) ? list.filter(v => v !== value) : [...list, value];
 
-export function TaskLibrary({ data, rows, failed, reload, actions }: Props) {
-  const groups = useResource<Group[]>("/admin/groups");
+export function TaskLibrary({ library }: { library: Library }) {
+  const { data, rows, failed, reload } = library;
+  const ask = useDecision();
+  const { groups, ...groupActions } = useGroups();
   const [task, setTask] = useState<TaskTemplate>(blankTask);
   const [groupName, setGroupName] = useState("");
-  const [savingGroup, setSavingGroup] = useState(false);
   const set = (patch: Partial<TaskTemplate>) => setTask(t => ({ ...t, ...patch }));
-  const toggle = (list: string[], value: string) =>
-    list.includes(value) ? list.filter(v => v !== value) : [...list, value];
 
-  async function addGroup(e: FormEvent) {
+  function addGroup(e: FormEvent) {
     e.preventDefault();
-    if (!groupName.trim() || savingGroup) return;
-    setSavingGroup(true);
-    try {
-      const group = await api<Group>("/admin/groups", "POST", { name: groupName });
-      set({ groups: [...task.groups, group.name] });
+    if (!groupName.trim()) return;
+    void groupActions.add(groupName, group => {
+      setTask(t => ({ ...t, groups: [...t.groups, group.name] }));
       setGroupName("");
-      groups.reload();
-    } catch (error) {
-      toast.error(msg(error));
-    } finally {
-      setSavingGroup(false);
-    }
+    });
   }
 
-  async function removeGroup(group: Group) {
-    try {
-      await api("/admin/groups/" + group.id, "DELETE");
-      set({ groups: task.groups.filter(g => g !== group.name) });
-      groups.reload();
-    } catch (error) {
-      toast.error(msg(error));
-    }
+  function removeGroup(group: Group) {
+    ask({
+      title: "¿Eliminar grupo?",
+      description: `«${group.name}» dejará de aparecer en la plantilla. Las tareas ya creadas no cambian.`,
+      acceptLabel: "Eliminar grupo",
+      onAccept: () => void groupActions.remove(group, () =>
+        setTask(t => ({ ...t, groups: t.groups.filter(name => name !== group.name) }))),
+    });
   }
 
   function submit(e: FormEvent) {
     e.preventDefault();
     const issue = taskIssue(task);
-    if (issue) return void toast.error(issue);
-    void actions.createTask(task);
+    if (issue) return void toast.error(issue, { id: "task-issue" });
+    void library.createTask(task);
   }
 
   const count = (key: "links" | "files", label: string) => (
@@ -89,9 +74,9 @@ export function TaskLibrary({ data, rows, failed, reload, actions }: Props) {
           </label>
           <fieldset className="task-field">
             <legend>Grupos que pueden entregar</legend>
-            {!groups.data?.length && <p className="task-hint">{groups.data ? "Todavía no tenés grupos. Creá uno en la lista de la derecha." : "Cargando grupos…"}</p>}
+            {!groups?.length && <p className="task-hint">{groups ? "Todavía no tenés grupos. Creá uno en «Mis grupos»." : groupActions.failed ? "No pudimos cargar tus grupos." : "Cargando grupos…"}</p>}
             <div className="task-chips">
-              {groups.data?.map(g => (
+              {groups?.map(g => (
                 <label key={g.id} className={task.groups.includes(g.name) ? "active" : ""}>
                   <input type="checkbox" checked={task.groups.includes(g.name)} onChange={() => set({ groups: toggle(task.groups, g.name) })} />
                   {g.name}
@@ -128,20 +113,20 @@ export function TaskLibrary({ data, rows, failed, reload, actions }: Props) {
             </fieldset>
           )}
           <p className="task-hint">El formulario incluye Nombre y Grupo. Si hay varios enlaces o archivos, solo el primero es obligatorio.</p>
-          <button className="primary" disabled={actions.busy}><Plus /> Crear tarea</button>
+          <button className="primary" disabled={library.busy}><Plus /> Crear tarea</button>
         </form>
         <aside className="card task-groups">
           <h2><Users size={18} /> Mis grupos</h2>
           <form onSubmit={addGroup} className="task-group-add">
             <input aria-label="Nombre del grupo" placeholder="Ej.: 3°A" maxLength={maxGroupName} value={groupName} onChange={e => setGroupName(e.target.value)} />
-            <button disabled={savingGroup || !groupName.trim()}>Agregar</button>
+            <button disabled={groupActions.busy || !groupName.trim()}>Agregar</button>
           </form>
-          {groups.failed && <button onClick={groups.reload}>Volver a cargar los grupos</button>}
+          {groupActions.failed && <button onClick={groupActions.reload}>Volver a cargar los grupos</button>}
           <ul>
-            {groups.data?.map(g => (
+            {groups?.map(g => (
               <li key={g.id}>
                 <span>{g.name}</span>
-                <button type="button" aria-label={`Eliminar grupo ${g.name}`} title="Eliminar grupo" onClick={() => void removeGroup(g)}><Trash2 size={16} /></button>
+                <button type="button" aria-label={`Eliminar grupo ${g.name}`} title="Eliminar grupo" disabled={groupActions.busy} onClick={() => removeGroup(g)}><Trash2 size={16} /></button>
               </li>
             ))}
           </ul>
@@ -150,7 +135,7 @@ export function TaskLibrary({ data, rows, failed, reload, actions }: Props) {
       <div className="bar library">
         <div>
           <h2>Tareas creadas</h2>
-          <p className="library-count">{data ? `${rows.length} tareas` : "Tus tareas"}</p>
+          <p className="library-count">{data ? `${rows.length} ${rows.length === 1 ? "tarea" : "tareas"}` : "Tus tareas"}</p>
         </div>
       </div>
       {failed && <button onClick={reload}>Volver a cargar las tareas</button>}
@@ -163,7 +148,7 @@ export function TaskLibrary({ data, rows, failed, reload, actions }: Props) {
         </div>
       )}
       <div className="form-list">
-        {rows.map(r => <FormRow key={r.id} r={r} actions={actions} />)}
+        {rows.map(r => <FormRow key={r.id} row={r} library={library} />)}
       </div>
     </>
   );

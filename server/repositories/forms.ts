@@ -3,6 +3,7 @@ import { fail } from "../errors.ts";
 import type { Database } from "../database/connection.ts";
 import type { FormRow } from "../models/entities.ts";
 import type { Draft, FormKind } from "../../shared/forms.ts";
+import type { FormSummary } from "../../shared/api.ts";
 import { uuid } from "../../shared/forms.ts";
 export const owned = async (id: string, owner: string, db: Database = pool, lock = false) => {
   if (!uuid(id)) fail(404, "Formulario no encontrado.");
@@ -15,7 +16,10 @@ export const owned = async (id: string, owner: string, db: Database = pool, lock
   if (!f) fail(404, "Formulario no encontrado.");
   return f;
 };
+const validVersion = (version: number | string) =>
+  /^[1-9][0-9]{0,8}$/.test(String(version));
 export const published = async (slug: string, db: Database = pool, version: number | string | null = null, lock = false) => {
+  if (version !== null && !validVersion(version)) fail(404, "Versión no disponible.");
   const f = await first<FormRow>(
     db,
     "SELECT * FROM forms WHERE slug=$1" + (lock ? " FOR SHARE" : ""),
@@ -34,7 +38,7 @@ export const published = async (slug: string, db: Database = pool, version: numb
 
 export async function listOwnedForms(owner: string, kind: FormKind, task = false) {
   return (
-    await pool.query<{ fileBytes: number }>(
+    await pool.query<FormSummary>(
       `SELECT f.id, f.slug, f.closed, f.version, f.updated, f.kind, f.draft->>'title' AS title,
               f.draft->'theme'->>'accent' AS accent,
               jsonb_array_length(f.draft->'questions') AS questions,
@@ -43,7 +47,7 @@ export async function listOwnedForms(owner: string, kind: FormKind, task = false
               (SELECT jsonb_build_object(
                         'info', count(*) FILTER (WHERE q->>'type' = 'info'),
                         'long', count(*) FILTER (WHERE q->>'type' = 'long'),
-                        'short', count(*) FILTER (WHERE q->>'type' = 'short'),
+                        'short', count(*) FILTER (WHERE q->>'type' IN ('short', 'url')),
                         'bool', count(*) FILTER (WHERE q->>'type' = 'bool'),
                         'choice', count(*) FILTER (WHERE q->>'type' IN ('single', 'multi', 'select')),
                         'file', count(*) FILTER (WHERE q->>'type' = 'file'),

@@ -13,16 +13,11 @@ import { contrast } from '../../utils/contrast';
 import { CompositionChips } from '../worksheets/Composition';
 import { updatedLabel, updatedTitle } from './worksheetTime';
 import type { Row } from './types';
-import type { useDashboard } from './useDashboard';
+import type { Library } from './useLibrary';
 
-type Actions = Pick<
-  ReturnType<typeof useDashboard>,
-  'busy' | 'openForm' | 'copyLink' | 'toggleClosed' | 'results' | 'ask' | 'deleteForm'
->;
-
-export function WorksheetCard({ r, actions }: { r: Row; actions: Actions }) {
-  const { busy, openForm, copyLink, toggleClosed, results, ask, deleteForm } = actions;
-  const title = r.title || 'Ficha sin título';
+export function WorksheetCard({ r, library }: { r: Row; library: Library }) {
+  const { busy } = library;
+  const title = library.nameOf(r);
   const label = status(r);
   const statusText =
     label === 'Publicado' ? 'Publicada' : label === 'Cerrado' ? 'Cerrada' : label;
@@ -65,13 +60,13 @@ export function WorksheetCard({ r, actions }: { r: Row; actions: Actions }) {
         <button
           className="primary worksheet-open"
           disabled={busy}
-          onClick={() => void openForm(r.id)}
+          onClick={() => library.open(r.id)}
         >
           {r.version ? 'Abrir ficha' : 'Continuar edición'}
           <ArrowUpRight aria-hidden="true" />
         </button>
         {r.version > 0 && (
-          <button disabled={busy} onClick={() => results(r)}>
+          <button disabled={busy} onClick={() => library.openResults(r.id)}>
             <ChartNoAxesColumn aria-hidden="true" />
             Entregas
           </button>
@@ -83,7 +78,7 @@ export function WorksheetCard({ r, actions }: { r: Row; actions: Actions }) {
                 aria-label="Copiar enlace"
                 title="Copiar enlace"
                 disabled={busy}
-                onClick={() => void copyLink(r)}
+                onClick={() => void library.copyLink(r)}
               >
                 <Link aria-hidden="true" />
               </button>
@@ -91,7 +86,7 @@ export function WorksheetCard({ r, actions }: { r: Row; actions: Actions }) {
                 aria-label={r.closed ? 'Reabrir ficha' : 'Cerrar ficha'}
                 title={r.closed ? 'Reabrir ficha' : 'Cerrar ficha'}
                 disabled={busy}
-                onClick={() => void toggleClosed(r)}
+                onClick={() => void library.toggleClosed(r)}
               >
                 {r.closed ? (
                   <LockKeyholeOpen aria-hidden="true" />
@@ -107,16 +102,7 @@ export function WorksheetCard({ r, actions }: { r: Row; actions: Actions }) {
               aria-label={`Eliminar ${title}`}
               title={r.closed ? 'Eliminar ficha cerrada' : 'Eliminar borrador'}
               disabled={busy}
-              onClick={() =>
-                ask({
-                  title: r.closed ? '¿Eliminar ficha cerrada?' : '¿Eliminar borrador?',
-                  description: r.closed
-                    ? `Se eliminarán permanentemente «${title}», sus versiones, sus archivos y todas sus entregas (${r.responses}).`
-                    : `Se eliminarán «${title}» y sus archivos de forma permanente.`,
-                  acceptLabel: r.closed ? 'Eliminar ficha' : 'Eliminar borrador',
-                  onAccept: () => void deleteForm(r),
-                })
-              }
+              onClick={() => library.confirmRemove(r)}
             >
               <Trash2 aria-hidden="true" />
             </button>

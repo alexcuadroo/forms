@@ -10,7 +10,8 @@
   margin: 12px 0 0;
   color: #58665e;
   line-height: 1.6;
-  max-width: 55ch;
+  max-width: 110ch;
+  text-wrap: pretty;
 }
 .heading .primary {
   padding: 12px 18px;

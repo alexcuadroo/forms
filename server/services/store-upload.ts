@@ -28,6 +28,7 @@ export async function storeUpload(
     name = decodeURIComponent(encodedName || "archivo")
       .split(/[\\/]/)
       .pop()!
+      // oxlint-disable-next-line no-control-regex -- se quitan a propósito
       .replace(/[\x00-\x1f]/g, "")
       .slice(0, 200);
   } catch {

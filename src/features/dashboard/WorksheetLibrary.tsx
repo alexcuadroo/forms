@@ -2,56 +2,28 @@ import {
   AlertTriangle,
   BookOpen,
   ChartNoAxesColumn,
-  Database,
   Globe,
   Puzzle,
-  Search,
   Sparkles,
 } from 'lucide-react';
-import { status } from './formStatus';
+import { SearchField } from './SearchField';
+import { StorageMeter } from './StorageMeter';
 import { WorksheetCard } from './WorksheetCard';
-import type { Dashboard, Row } from './types';
-import type { useDashboard } from './useDashboard';
+import { statusFilters, type StatusFilter } from './formStatus';
+import type { Library } from './useLibrary';
+import { filterLibrary, type FilterState } from './libraryFilters';
 
-const filters = [
-  { value: 'Todos', label: 'Todas' },
-  { value: 'Publicado', label: 'Publicadas' },
-  { value: 'Borrador', label: 'Borradores' },
-  { value: 'Cerrado', label: 'Cerradas' },
-];
+const filterLabels: Record<StatusFilter, string> = {
+  Todos: 'Todas',
+  Publicado: 'Publicadas',
+  Borrador: 'Borradores',
+  Cerrado: 'Cerradas',
+};
 
-type Actions = Pick<
-  ReturnType<typeof useDashboard>,
-  'busy' | 'openForm' | 'copyLink' | 'toggleClosed' | 'results' | 'ask' | 'deleteForm'
->;
-
-export function WorksheetLibrary({
-  data,
-  rows,
-  found,
-  failed,
-  reload,
-  search,
-  find,
-  filter,
-  filterBy,
-  actions,
-  usedBytes,
-}: {
-  data?: Dashboard;
-  rows: Row[];
-  found: Row[];
-  failed: boolean;
-  reload: () => void;
-  search: string;
-  find: (value: string) => void;
-  filter: string;
-  filterBy: (value: string) => void;
-  actions: Actions;
-  usedBytes: number;
-}) {
-  const published = rows.filter((row) => row.version && !row.closed).length;
-  const responses = rows.reduce((total, row) => total + row.responses, 0);
+export function WorksheetLibrary({ library, filters }: { library: Library; filters: FilterState }) {
+  const { data, rows, failed, reload } = library;
+  const { search, setSearch, filter, setFilter, clear, found, counts, published, responses } =
+    filterLibrary(rows, filters);
   const blocks = rows.reduce((total, row) => total + row.questions, 0);
   const summary = [
     [BookOpen, 'fichas', rows.length],
@@ -59,12 +31,6 @@ export function WorksheetLibrary({
     [ChartNoAxesColumn, 'entregas', responses],
     [Puzzle, 'bloques', blocks],
   ] as const;
-  const counts = new Map(
-    filters.map(({ value }) => [
-      value,
-      value === 'Todos' ? rows.length : rows.filter((row) => status(row) === value).length,
-    ]),
-  );
   return (
     <section className="worksheet-library" aria-labelledby="worksheet-title">
       <div className="worksheet-heading">
@@ -100,31 +66,20 @@ export function WorksheetLibrary({
               : 'Tus fichas'}
           </p>
         </div>
-        <search>
-          <label className="search">
-            <Search aria-hidden="true" />
-            <input
-              placeholder="Buscar ficha"
-              type="search"
-              aria-label="Buscar ficha"
-              value={search}
-              onChange={(event) => find(event.target.value)}
-            />
-          </label>
-        </search>
+        <SearchField label="Buscar ficha" value={search} onChange={setSearch} />
       </div>
 
       <nav className="worksheet-filters" aria-label="Filtrar fichas">
-        {filters.map(({ value, label }) => (
+        {statusFilters.map((value) => (
           <button
             key={value}
             type="button"
             aria-pressed={value === filter}
             className={value === filter ? 'active' : ''}
-            onClick={() => filterBy(value)}
+            onClick={() => setFilter(value)}
           >
-            <span>{label}</span>
-            <b>{data ? counts.get(value) : '—'}</b>
+            <span>{filterLabels[value]}</span>
+            <b>{data ? counts[value] : '—'}</b>
           </button>
         ))}
       </nav>
@@ -157,14 +112,7 @@ export function WorksheetLibrary({
               : 'Enviá una ficha desde DeCabeza y va a aparecer acá, lista para editar y publicar.'}
           </p>
           {rows.length > 0 && (
-            <button
-              onClick={() => {
-                find('');
-                filterBy('Todos');
-              }}
-            >
-              Limpiar búsqueda y filtros
-            </button>
+            <button onClick={clear}>Limpiar búsqueda y filtros</button>
           )}
         </div>
       )}
@@ -172,25 +120,13 @@ export function WorksheetLibrary({
       {data && found.length > 0 && (
         <div className="worksheet-cards">
           {found.map((row) => (
-            <WorksheetCard key={row.id} r={row} actions={actions} />
+            <WorksheetCard key={row.id} r={row} library={library} />
           ))}
         </div>
       )}
 
       {data && (
-        <footer className="worksheet-storage">
-          <Database aria-hidden="true" />
-          <strong>Almacenamiento</strong>
-          <progress
-            aria-label="Almacenamiento utilizado"
-            value={usedBytes}
-            max={Number(data.storage.quota)}
-          />
-          <span>
-            {(usedBytes / 1e6).toLocaleString('es-UY', { maximumFractionDigits: 1 })} MB
-            de {data.storage.quota / 1e6} MB
-          </span>
-        </footer>
+        <StorageMeter storage={data.storage} className="worksheet-storage" />
       )}
     </section>
   );

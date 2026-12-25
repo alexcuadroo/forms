@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type PointerEvent } from "react";
+import { useId, useRef, useState, type PointerEvent } from "react";
 import { Maximize2, Minus, Plus, RotateCcw, X } from "lucide-react";
 
 const maxZoom = 4;
@@ -13,13 +13,8 @@ export function ZoomableImage({ src, alt }: { src: string; alt: string }) {
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [dragging, setDragging] = useState(false);
 
-  useEffect(() => {
-    if (zoom === 1) setOffset({ x: 0, y: 0 });
-  }, [zoom]);
-
   function show() {
-    setZoom(1);
-    setOffset({ x: 0, y: 0 });
+    reset();
     dialog.current?.showModal();
   }
 
@@ -33,7 +28,9 @@ export function ZoomableImage({ src, alt }: { src: string; alt: string }) {
   }
 
   function zoomBy(step: number) {
-    setZoom((current) => clampZoom(current + step));
+    const next = clampZoom(zoom + step);
+    setZoom(next);
+    if (next === 1) setOffset({ x: 0, y: 0 });
   }
 
   function pointerDown(event: PointerEvent<HTMLDivElement>) {
