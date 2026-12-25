@@ -17,6 +17,7 @@ function withoutRow(data: Dashboard, id: string): Dashboard {
     ...data,
     forms: data.forms.filter((item) => item !== row),
     storage: { ...data.storage, used: Math.max(0, data.storage.used - row.fileBytes) },
+    usage: { ...data.usage, forms: Math.max(0, data.usage.forms - 1) },
   };
 }
 
@@ -71,6 +72,7 @@ export function useLibrary(tab: Tab) {
         mutate((value) => ({
           ...value,
           forms: value.forms.map((item) => (item.id === row.id ? { ...item, closed } : item)),
+          usage: { ...value.usage, openForms: Math.max(0, value.usage.openForms + (closed ? -1 : 1)) },
         }));
         toast.success(`${worksheet ? "Ficha" : "Formulario"} ${closed ? "cerrad" : "reabiert"}${worksheet ? "a" : "o"}.`);
       }),

@@ -33,9 +33,13 @@ export type FormSummary = {
   blocks?: WorksheetBlocks | null;
 };
 
+/** Lo que ocupa la cuenta, sumando formularios, tareas y fichas. */
+export type PlanUsage = { forms: number; openForms: number };
+
 export type DashboardData = {
   forms: FormSummary[];
   storage: { quota: number; used: number };
+  usage: PlanUsage;
   user: { name: string; plan: string; image?: string };
 };
 

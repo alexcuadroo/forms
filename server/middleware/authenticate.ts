@@ -32,7 +32,7 @@ export const authenticate: RequestHandler = async (req, res, next) => {
     name: u.name,
     image: avatarUrl(u.image, authUrl),
     role: access.membership.roles[0]?.slug ?? "user",
-    plan: access.membership.plan?.slug ?? "free",
+    plan: access.membership.plan?.slug ?? "gratis",
   };
   req.user = user;
   await syncOwner(user);

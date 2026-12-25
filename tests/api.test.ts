@@ -15,6 +15,7 @@ test("API conserva autenticación, publicación, resultados y reglas de borrado"
     string,
     { version: number; body: ReturnType<typeof blank> }
   >();
+  const groups: { id: string; name: string }[] = [];
   const statements: string[] = [];
   const imports = new Map<string, { id: string; form_id: string | null; complete: boolean; media: object }>();
   const submissions = new Map<string, { id: string; form: string; version: number; answers: object; student_name: string | null; abandoned: boolean }>();
@@ -27,6 +28,7 @@ test("API conserva autenticación, publicación, resultados y reglas de borrado"
   };
   let authenticated = true;
   let allowed = true;
+  let plan = "pro";
   let authDown = false;
   let forwardedCookie = "";
   let forwardedToken = "";
@@ -52,7 +54,7 @@ test("API conserva autenticación, publicación, resultados y reglas de borrado"
             ? {
                 membership: {
                   status: "active",
-                  plan: { slug: "pro", name: "Pro" },
+                  plan: { slug: plan, name: plan },
                   roles: [{ slug: "docente", name: "Docente" }],
                   permissions: [],
                   expiresAt: null,
@@ -90,6 +92,14 @@ test("API conserva autenticación, publicación, resultados y reglas de borrado"
       };
       forms.set(form.id, form);
       rows = [form];
+    } else if (sql.startsWith("SELECT count(*)::int AS forms")) {
+      const mine = [...forms.values()].filter((f) => f.owner === args[0]);
+      rows = [{ forms: mine.length, openForms: mine.filter((f) => f.version > 0 && !f.closed).length }];
+    } else if (sql.startsWith("SELECT id, name FROM groups")) {
+      rows = groups;
+    } else if (sql.startsWith("INSERT INTO groups")) {
+      rows = [{ id: args[0], name: args[2] }];
+      groups.push(rows[0]);
     } else if (sql.startsWith('SELECT * FROM worksheet_imports WHERE source')) {
       const receipt = imports.get(JSON.stringify(args));
       rows = receipt ? [receipt] : [];
@@ -365,6 +375,47 @@ test("API conserva autenticación, publicación, resultados y reglas de borrado"
     assert.equal((await request(`/admin/forms/${form}/state`, 'POST')).status, 400);
     assert.equal((await request(`/admin/forms/${form}/results/no-es-un-id`, 'DELETE')).status, 404);
     assert.equal((await request('/public/abcd/upload/no/tampoco', 'DELETE')).status, 400);
+  });
+
+  await t.test('aplica los límites del plan sin afectar lo que ya está abierto', async () => {
+    forms.clear();
+    plan = 'gratis';
+    const publish = (form: { id: string; revision: number }) =>
+      request(`/admin/forms/${form.id}`, 'PUT', { draft, revision: form.revision, publish: true });
+    const opened: { id: string; slug: string; revision: number }[] = [];
+    for (let i = 0; i < 5; i++) opened.push((await publish((await request('/admin/forms', 'POST')).body)).body);
+    const sixth = (await request('/admin/forms', 'POST')).body;
+    const rejected = await publish(sixth);
+    assert.equal(rejected.status, 409);
+    assert.match(rejected.body.error, /plan Gratis permite hasta 5 .* abiertos/);
+    assert.equal(forms.get(sixth.id)?.version, 0);
+    assert.equal((await request(`/admin/forms/${sixth.id}`, 'PUT', { draft, revision: 0 })).status, 200);
+    // Actualizar algo ya abierto no ocupa otro lugar.
+    assert.equal((await publish(opened[0])).status, 200);
+    await request(`/admin/forms/${opened[0].id}/state`, 'POST', { closed: true });
+    assert.equal((await publish({ id: sixth.id, revision: 1 })).status, 200);
+    const reopen = () => request(`/admin/forms/${opened[0].id}/state`, 'POST', { closed: false });
+    assert.equal((await reopen()).status, 409);
+    plan = 'plus';
+    assert.equal((await reopen()).status, 200);
+
+    // Al bajar de plan queda por encima del límite, pero todo sigue abierto.
+    plan = 'desconocido';
+    assert.deepEqual((await request('/admin/forms')).body.usage, { forms: 6, openForms: 6 });
+    assert.equal((await request(`/public/${opened[0].slug}`)).status, 200);
+    for (let i = 6; i < 20; i++) assert.equal((await request('/admin/forms', 'POST')).status, 201);
+    const full = await request('/admin/forms', 'POST');
+    assert.equal(full.status, 409);
+    assert.match(full.body.error, /hasta 20 .* en total/);
+
+    for (const name of ['A', 'B', 'C']) assert.equal((await request('/admin/groups', 'POST', { name })).status, 201);
+    assert.match((await request('/admin/groups', 'POST', { name: 'A' })).body.error, /ese nombre/);
+    assert.match((await request('/admin/groups', 'POST', { name: 'D' })).body.error, /hasta 3 grupos/);
+    const template = { title: 'T', groups: ['A'], format: 'link', links: 1, files: 1, categories: [] };
+    assert.equal((await request('/admin/tasks', 'POST', template)).status, 409);
+    plan = 'pro';
+    assert.equal((await request('/admin/groups', 'POST', { name: 'D' })).status, 201);
+    assert.equal((await request('/admin/tasks', 'POST', template)).status, 201);
   });
 
   await t.test('frena la búsqueda automatizada de enlaces', async () => {

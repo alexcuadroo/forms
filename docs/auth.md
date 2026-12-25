@@ -63,13 +63,26 @@ Reglas:
   renovaciones de sesión.
 
 El acceso lo decide la membresía de auth-v2, no una lista local de roles. El
-`plan` de la membresía solo define la cuota de almacenamiento:
+`plan` de la membresía define los límites de la cuenta, que están en
+`shared/plans.ts`:
 
-| Plan | Cuota |
-| --- | --- |
-| `pro` | 5 GB |
-| `plus` | 1 GB |
-| Cualquier otro | 250 MB |
+| Límite | `gratis` | `pro` | `plus` |
+| --- | --- | --- | --- |
+| Almacenamiento | 200 MB | 500 MB | 1 GB |
+| Abiertos a la vez | 5 | 30 | Sin límite |
+| En total | 20 | 200 | Sin límite |
+| Grupos | 3 | 20 | Sin límite |
+
+- «Abiertos» y «en total» suman formularios, tareas y fichas, incluidas las que
+  se importan de DeCabeza.
+- Sin plan, o con uno que la app no conoce, rigen los límites de `gratis`.
+- La API los aplica al crear, importar, publicar por primera vez y reabrir, y
+  responde **409** con el motivo.
+- Si la cuenta baja de plan no se cierra ni se borra nada: lo abierto sigue
+  recibiendo respuestas y se puede editar, pero no se puede sumar más hasta
+  quedar debajo del límite. La cuota de almacenamiento sí frena las cargas
+  nuevas, también las de estudiantes.
+- La cuota de almacenamiento se actualiza cuando el docente entra al panel.
 
 ## Rutas de autenticación
 

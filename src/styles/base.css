@@ -209,8 +209,25 @@ nav .active {
   font-size: 13px;
   flex-wrap: wrap;
 }
-.storage progress {
-  width: 100px;
+.plan-usage ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.plan-usage li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.plan-usage progress {
+  width: 80px;
+}
+.plan-usage .is-full {
+  color: #8f3f28;
+  font-weight: 600;
 }
 progress {
   accent-color: #477857;

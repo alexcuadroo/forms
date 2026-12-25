@@ -12,6 +12,7 @@ import type { Database } from '../database/connection.ts';
 import { lockKey } from '../database/locks.ts';
 import { importRoles } from '../config.ts';
 import { fail } from '../errors.ts';
+import { lockPlan, requireFormSlot } from './plan-limits.ts';
 import { syncOwner } from '../repositories/owners.ts';
 import { insertForm } from '../repositories/form-writes.ts';
 import { completeImport, findImport, importedMedia, insertImport, lockImport, removeImport, staleImports } from '../repositories/worksheet-imports.ts';
@@ -81,7 +82,9 @@ export async function importWorksheet(body: unknown) {
       if (!old.form_id) fail(410, 'El borrador fue eliminado.');
       return { importId: old.id, formId: old.form_id, complete: old.complete, reused: true };
     }
+    await lockPlan(db, owner);
     await syncOwner(owner, db);
+    await requireFormSlot(db, owner);
     const formId = randomUUID();
     const importId = randomUUID();
     const complete = !Object.keys(media).length;

@@ -7,7 +7,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { SearchField } from './SearchField';
-import { StorageMeter } from './StorageMeter';
+import { PlanUsage } from './PlanUsage';
 import { WorksheetCard } from './WorksheetCard';
 import { statusFilters, type StatusFilter } from './formStatus';
 import type { Library } from './useLibrary';
@@ -126,7 +126,7 @@ export function WorksheetLibrary({ library, filters }: { library: Library; filte
       )}
 
       {data && (
-        <StorageMeter storage={data.storage} className="worksheet-storage" />
+        <PlanUsage data={data} className="worksheet-storage" />
       )}
     </section>
   );

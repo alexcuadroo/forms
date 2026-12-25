@@ -500,8 +500,7 @@
   color: var(--ws-accent);
 }
 .worksheet-storage strong { color: #3d4b43; font-size: 13px; }
-.worksheet-storage progress { width: 140px; accent-color: var(--ws-accent); }
-.worksheet-storage span { margin-inline-start: auto; }
+.worksheet-storage progress { accent-color: var(--ws-accent); }
 @media (max-width: 980px) {
   .worksheet-heading {
     flex-direction: column;
@@ -537,7 +536,6 @@
   .worksheet-card { padding: 16px 16px 14px 20px; }
   .worksheet-card-actions .worksheet-open { flex: 1; }
   .worksheet-card-tools { margin-left: 0; }
-  .worksheet-storage span { margin-inline-start: 0; }
 }
 .worksheet-card.is-skeleton {
   min-height: 248px;

@@ -36,6 +36,7 @@ server/                      API
   storage/                   Configuración de archivos y formatos
 shared/forms.ts              Tipos, validación y reglas de formularios
 shared/api.ts                Contratos JSON entre la API y el cliente
+shared/plans.ts              Límites de cada plan
 shared/files.ts              Formatos de archivo por categoría
 tests/                       Dominio y regresiones HTTP
 docker/                      Preparación de PostgreSQL

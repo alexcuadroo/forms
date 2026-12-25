@@ -1,7 +1,7 @@
 import { ChartNoAxesColumn, FileText, FolderOpen, Globe, Plus } from "lucide-react";
 import { FormRow } from "./FormRow";
 import { SearchField } from "./SearchField";
-import { StorageMeter } from "./StorageMeter";
+import { PlanUsage } from "./PlanUsage";
 import { statusFilters, type StatusFilter } from "./formStatus";
 import type { Library } from "./useLibrary";
 import { filterLibrary, type FilterState } from "./libraryFilters";
@@ -80,7 +80,7 @@ export function FormLibrary({ library, filters }: { library: Library; filters: F
       <div className="form-list">
         {found.map((row) => <FormRow key={row.id} row={row} library={library} />)}
       </div>
-      {data && <StorageMeter storage={data.storage} className="storage" />}
+      {data && <PlanUsage data={data} className="storage" />}
     </>
   );
 }

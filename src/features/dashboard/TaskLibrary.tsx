@@ -7,7 +7,7 @@ import { blankTask, maxGroupName, maxTaskItems, taskFormats, taskIssue, type Tas
 import { FormRow } from "./FormRow";
 import { filterLibrary, type FilterState } from "./libraryFilters";
 import { SearchField } from "./SearchField";
-import { StorageMeter } from "./StorageMeter";
+import { PlanUsage } from "./PlanUsage";
 import type { Group } from "./types";
 import { useGroups } from "./useGroups";
 import type { Library } from "./useLibrary";
@@ -172,7 +172,7 @@ export function TaskLibrary({ library, filters }: { library: Library; filters: F
       <div className="form-list">
         {found.map(r => <FormRow key={r.id} row={r} library={library} />)}
       </div>
-      {data && <StorageMeter storage={data.storage} className="storage" />}
+      {data && <PlanUsage data={data} className="storage" />}
     </>
   );
 }

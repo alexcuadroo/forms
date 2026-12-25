@@ -14,8 +14,8 @@ export async function removeForm(db: Database, form: FormRow) {
   await db.query("DELETE FROM forms WHERE id=$1", [form.id]);
 }
 
-export function setClosed(id: string, closed: boolean) {
-  return first<FormRow>(pool, "UPDATE forms SET closed=$2 WHERE id=$1 RETURNING *", [id, closed]);
+export function setClosed(db: Database, id: string, closed: boolean) {
+  return first<FormRow>(db, "UPDATE forms SET closed=$2 WHERE id=$1 RETURNING *", [id, closed]);
 }
 
 export function insertVersion(db: Database, form: FormRow, draft: Draft) {

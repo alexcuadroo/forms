@@ -1,14 +1,15 @@
 import { first, pool } from "../database/connection.ts";
+import type { Database } from "../database/connection.ts";
 import type { Group } from "../../shared/api.ts";
 
-export async function groupsOf(owner: string) {
-  return (await pool.query<Group>("SELECT id, name FROM groups WHERE owner=$1 ORDER BY name", [owner])).rows;
+export async function groupsOf(owner: string, db: Database = pool) {
+  return (await db.query<Group>("SELECT id, name FROM groups WHERE owner=$1 ORDER BY name", [owner])).rows;
 }
 
 /** Devuelve undefined si el docente ya tiene un grupo con ese nombre. */
-export function insertGroup(id: string, owner: string, name: string) {
+export function insertGroup(db: Database, id: string, owner: string, name: string) {
   return first<Group>(
-    pool,
+    db,
     "INSERT INTO groups(id, owner, name) VALUES($1,$2,$3) ON CONFLICT(owner, name) DO NOTHING RETURNING id, name",
     [id, owner, name],
   );
