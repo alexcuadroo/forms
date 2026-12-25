@@ -50,7 +50,7 @@ export function exportCsv(data: ResultsData) {
   );
   const a = document.createElement("a");
   a.href = url;
-  a.download = "respuestas.csv";
+  a.download = `${data.title.replace(/[\\/:*?"<>|]+/g, " ").trim() || "respuestas"}.csv`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

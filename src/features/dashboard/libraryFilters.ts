@@ -1,3 +1,4 @@
+import { searchable } from "../../utils/searchable";
 import { status, statusFilters, type StatusFilter } from "./formStatus";
 import type { Row } from "./types";
 
@@ -8,7 +9,7 @@ export type FilterState = [filters: Filters, change: (filters: Filters) => void]
 
 export function filterLibrary(rows: Row[], [filters, change]: FilterState) {
   const { search, filter } = filters;
-  const query = search.trim().toLocaleLowerCase("es");
+  const query = searchable(search);
   return {
     search,
     setSearch: (value: string) => change({ ...filters, search: value }),
@@ -16,7 +17,7 @@ export function filterLibrary(rows: Row[], [filters, change]: FilterState) {
     setFilter: (value: StatusFilter) => change({ ...filters, filter: value }),
     clear: () => change(noFilters),
     found: rows.filter((row) =>
-      row.title.toLocaleLowerCase("es").includes(query) &&
+      searchable(row.title).includes(query) &&
       (filter === "Todos" || status(row) === filter)),
     counts: Object.fromEntries(statusFilters.map((value) => [
       value,

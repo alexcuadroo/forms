@@ -15,7 +15,7 @@ const filterLabels: Record<StatusFilter, string> = {
 
 export function FormLibrary({ library, filters }: { library: Library; filters: FilterState }) {
   const { data, rows, failed, reload, busy, create } = library;
-  const { search, setSearch, filter, setFilter, clear, found, published, responses } = filterLibrary(rows, filters);
+  const { search, setSearch, filter, setFilter, clear, found, counts, published, responses } = filterLibrary(rows, filters);
   const stats = [
     [FileText, "Formularios", rows.length],
     [Globe, "En recepción", published],
@@ -59,6 +59,7 @@ export function FormLibrary({ library, filters }: { library: Library; filters: F
             onClick={() => setFilter(value)}
           >
             {filterLabels[value]}
+            {data && <span className="filter-count">{counts[value]}</span>}
           </button>
         ))}
       </nav>

@@ -33,13 +33,13 @@ export function Editor({ form, back }: { form: Form; back: () => void }) {
               ? <><LoadingSpinner label={operation} />{operation}</>
               : editor.dirty ? "Cambios sin guardar" : "Cambios guardados"}
           </span>
-          <button onClick={() => void editor.persist(false)}>
+          <button title="Guardar borrador (Ctrl + S)" onClick={() => void editor.persist(false)}>
             <Save />
-            {operation === "Guardando…" ? operation : "Guardar"}
+            {operation === "Guardando…" ? operation : "Guardar borrador"}
           </button>
           <button className="primary" onClick={() => void editor.persist(true)}>
             <Send />
-            {operation === "Publicando…" ? operation : worksheet ? "Publicar ficha" : "Publicar"}
+            {operation === "Publicando…" ? operation : form.version > 0 ? "Publicar cambios" : worksheet ? "Publicar ficha" : "Publicar"}
           </button>
         </div>
       </div>
@@ -80,7 +80,14 @@ export function Editor({ form, back }: { form: Form; back: () => void }) {
                   onClick={() => editor.select(i)}
                 >
                   <span className="question-number">{i + 1}</span>
-                  <span className="question-list-label">{item.title || labels[item.type]}</span>
+                  <span className="question-list-text">
+                    <span className="question-list-label">{item.title || "Sin título"}</span>
+                    <small>
+                      {labels[item.type]}
+                      {item.required && item.type !== "info" && " · Obligatoria"}
+                      {item.rules.length > 0 && " · Condicional"}
+                    </small>
+                  </span>
                 </button>
               ))}
             </div>
@@ -94,6 +101,7 @@ export function Editor({ form, back }: { form: Form; back: () => void }) {
           ) : (
             <article className="card">
               <h2>{worksheet ? "Primer bloque" : "Primera pregunta"}</h2>
+              <p>Elegí qué querés preguntar y cómo se responde. Podés ver el resultado en «Vista previa».</p>
               <button onClick={editor.add}>
                 <Plus />
                 {addLabel}

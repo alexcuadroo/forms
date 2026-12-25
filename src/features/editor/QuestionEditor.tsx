@@ -4,6 +4,7 @@ import { categories, choice, labels, options } from "../../../shared/forms.ts";
 import type { Kind, Q } from "../../models/forms";
 import { ExerciseInput } from "../worksheets/ExerciseInput";
 import { MediaPicker } from "./MediaPicker";
+import { OptionsEditor } from "./OptionsEditor";
 import { VisibilityRules } from "./VisibilityRules";
 import type { useEditor } from "./useEditor";
 
@@ -35,6 +36,9 @@ export function QuestionEditor({ editor, question: q, worksheet }: Props) {
         {worksheet ? "Título del bloque" : "Pregunta"}
         <input
           value={q.title}
+          // Una pregunta recién agregada se empieza a escribir por el título.
+          // oxlint-disable-next-line jsx-a11y/no-autofocus
+          autoFocus={!q.title}
           placeholder={worksheet ? "Título o consigna del bloque" : "¿Qué te gustaría preguntar?"}
           onChange={(e) => edit({ title: e.target.value })}
         />
@@ -55,17 +59,11 @@ export function QuestionEditor({ editor, question: q, worksheet }: Props) {
       </label>
       {q.exercise && <ExerciseInput exercise={q.exercise} readOnly update={() => {}} />}
       {choice(q.type) && q.type !== "bool" && (
-        <label>
-          Opciones (una por línea)
-          <textarea
-            value={q.options.join("\n")}
-            onChange={(e) => edit({ options: e.target.value.split("\n") })}
-          />
-        </label>
+        <OptionsEditor options={q.options} change={(options) => edit({ options })} />
       )}
       {q.type === "file" && (
         <div>
-          Archivos permitidos
+          <p className="fields-legend">Archivos permitidos</p>
           {categories.map((category) => (
             <label className="check" key={category}>
               <input

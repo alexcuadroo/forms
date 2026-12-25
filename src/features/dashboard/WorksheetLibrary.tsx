@@ -26,10 +26,10 @@ export function WorksheetLibrary({ library, filters }: { library: Library; filte
     filterLibrary(rows, filters);
   const blocks = rows.reduce((total, row) => total + row.questions, 0);
   const summary = [
-    [BookOpen, 'fichas', rows.length],
-    [Globe, 'publicadas', published],
-    [ChartNoAxesColumn, 'entregas', responses],
-    [Puzzle, 'bloques', blocks],
+    [BookOpen, rows.length === 1 ? 'ficha' : 'fichas', rows.length],
+    [Globe, published === 1 ? 'publicada' : 'publicadas', published],
+    [ChartNoAxesColumn, responses === 1 ? 'entrega' : 'entregas', responses],
+    [Puzzle, blocks === 1 ? 'bloque' : 'bloques', blocks],
   ] as const;
   return (
     <section className="worksheet-library" aria-labelledby="worksheet-title">
@@ -41,8 +41,8 @@ export function WorksheetLibrary({ library, filters }: { library: Library; filte
         <aside className="worksheet-note">
           <Sparkles aria-hidden="true" />
           <p>
-            Las fichas se crean en <strong>DeCabeza</strong> y llegan solas a esta
-            biblioteca.
+            Las fichas se crean en <strong>DeCabeza</strong> y se envían desde allí a
+            esta biblioteca.
           </p>
         </aside>
       </div>

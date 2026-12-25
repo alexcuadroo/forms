@@ -1,5 +1,5 @@
 import { toast } from "sonner";
-import { useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { checkDraft, draftIssue, publicationDraft, question } from "../../../shared/forms.ts";
 import { api, upload } from "../../api/client";
 import { useDecision } from "../../components/DecisionDialog";
@@ -65,7 +65,26 @@ export function useEditor(form: Form, back: () => void) {
     replace([...prior, current, copy, ...draft.questions.slice(selected + 1)], selected + 1);
   }
   function remove() {
-    replace(draft.questions.filter((_, i) => i !== selected));
+    if (!current) return;
+    const at = selected;
+    if (!replace(draft.questions.filter((_, i) => i !== at))) return;
+    toast(worksheet ? "Bloque eliminado." : "Pregunta eliminada.", {
+      id: "question-removed",
+      duration: 8000,
+      action: { label: "Deshacer", onClick: () => restore(current, at) },
+    });
+  }
+  function restore(removed: Q, at: number) {
+    setDraft((value) => {
+      const questions = [...value.questions.slice(0, at), removed, ...value.questions.slice(at)];
+      const next = { ...value, questions };
+      // Una condición suya pudo quedar sin la pregunta de la que depende.
+      if (!checkDraft(next, false, form.kind)) return next;
+      questions[at] = { ...removed, rules: [] };
+      return next;
+    });
+    select(at);
+    setTab("Preguntas");
   }
   function move(by: number) {
     const list = [...draft.questions];
@@ -109,7 +128,11 @@ export function useEditor(form: Form, back: () => void) {
       setSaved(result);
       setDraft(result.draft);
       if (!publish) {
-        toast.success(worksheet ? "Borrador de la ficha guardado." : "Borrador guardado.");
+        toast.success(worksheet ? "Borrador de la ficha guardado." : "Borrador guardado.", {
+          description: result.version > 0
+            ? "Quienes respondan siguen viendo la versión publicada hasta que publiques los cambios."
+            : undefined,
+        });
         return;
       }
       back();
@@ -117,6 +140,16 @@ export function useEditor(form: Form, back: () => void) {
       if (result.slug) await shareLink(result.slug, notice);
     });
   }
+
+  const shortcut = useEffectEvent((event: KeyboardEvent) => {
+    if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "s") return;
+    event.preventDefault();
+    if (dirty && !busy) void persist(false);
+  });
+  useEffect(() => {
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  }, []);
 
   const uploadTo = (file: File) => upload(`/admin/forms/${form.id}/media`, file);
   async function uploadBackground(file: File) {

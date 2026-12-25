@@ -565,3 +565,16 @@
 @media (prefers-reduced-motion: reduce) {
   .worksheet-card.is-skeleton > span { animation: none; }
 }
+
+@media (max-width: 600px) {
+  .dashboard .dashboard-sections { flex-wrap: nowrap; gap: 0; }
+  .dashboard .dashboard-sections button { flex: 1 1 auto; justify-content: center; gap: 5px; padding: 12px 4px; font-size: 13px; white-space: nowrap; }
+  .dashboard nav:not(.dashboard-sections, .worksheet-filters) { flex-wrap: nowrap; gap: 0; }
+  .dashboard nav:not(.dashboard-sections, .worksheet-filters) button { flex: 1 1 auto; justify-content: center; gap: 4px; padding: 12px 2px; font-size: 13px; }
+  .editor > .bar { position: relative; }
+  .editor > .bar > .actions { flex: 1 1 100%; }
+  .editor > .bar > .actions button { flex: 1; justify-content: center; }
+  .editor .save-status { position: absolute; top: 14px; right: 0; max-width: 60%; }
+}
+.worksheet-filters { scrollbar-width: none; }
+.task-chips input { width: 16px; min-width: 0; height: 16px; min-height: 0; margin: 0; padding: 0; }

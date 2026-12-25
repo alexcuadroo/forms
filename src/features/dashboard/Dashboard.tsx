@@ -66,7 +66,7 @@ function LibraryScreen({ tab, filters }: { tab: Tab; filters: FilterState }) {
           ))}
         </nav>
         {tab === "task"
-          ? <TaskLibrary library={library} />
+          ? <TaskLibrary library={library} filters={filters} />
           : tab === "worksheet"
             ? <WorksheetLibrary library={library} filters={filters} />
             : <FormLibrary library={library} filters={filters} />}

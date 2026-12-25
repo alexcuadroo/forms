@@ -3,34 +3,41 @@ import { toast } from "sonner";
 import { api } from "../../api/client";
 import { useOperation } from "../../hooks/useOperation";
 import { useResource } from "../../hooks/useResource";
+import { searchable } from "../../utils/searchable";
 import { answerText } from "../worksheets/answerText";
+import { filterRows, noResultFilters, type ResultFilters } from "./resultFilters";
 import type { ResultsData } from "./types";
 
 export function useResults(id: string) {
   const base = `/admin/forms/${id}/results`;
   const { data, failed, reload, mutate } = useResource<ResultsData>(base);
   const { busy: deleting, run } = useOperation();
-  const [search, setSearch] = useState("");
-  const [version, setVersion] = useState("");
-  const [onlyFiles, setOnlyFiles] = useState(false);
+  const [filters, setFilters] = useState(noResultFilters);
   // Con muchos envíos, escribir no debe esperar a que se filtre la lista.
-  const query = useDeferredValue(search).trim().toLocaleLowerCase("es");
+  const applied = useDeferredValue(filters);
 
   const files = useMemo(() => new Map(data?.files.map((file) => [file.id, file])), [data]);
   const versions = useMemo(() => new Map(data?.versions.map((item) => [item.version, item.body])), [data]);
-  const rows = useMemo(() => data?.rows.filter((row) => {
-    if (version && row.version !== Number(version)) return false;
-    if (onlyFiles && !Object.values(row.answers).some((answer) => typeof answer === "string" && files.has(answer))) return false;
-    if (!query || row.student_name?.toLocaleLowerCase("es").includes(query)) return true;
-    return versions.get(row.version)?.questions.some((q) => {
-      const answer = row.answers[q.id];
-      const text = (typeof answer === "string" && files.get(answer)?.name) || answerText(q, answer);
-      return text.toLocaleLowerCase("es").includes(query);
-    });
-  }) ?? [], [data, files, onlyFiles, query, version, versions]);
+  /** Texto buscable de cada envío; no cambia al escribir. */
+  const texts = useMemo(() => new Map(data?.rows.map((row) => [
+    row.id,
+    searchable([
+      row.student_name ?? "",
+      ...(versions.get(row.version)?.questions ?? []).map((q) => {
+        const answer = row.answers[q.id];
+        return (typeof answer === "string" && files.get(answer)?.name) || answerText(q, answer);
+      }),
+    ].join("\n")),
+  ])), [data, files, versions]);
+  const rows = useMemo(
+    () => (data ? filterRows(data, applied, texts) : []),
+    [data, applied, texts],
+  );
 
   return {
-    data, failed, reload, deleting, search, setSearch, version, setVersion, onlyFiles, setOnlyFiles, files, versions, rows,
+    data, failed, reload, deleting, files, versions, rows, filters,
+    change: (patch: Partial<ResultFilters>) => setFilters((value) => ({ ...value, ...patch })),
+    clear: () => setFilters((value) => ({ ...noResultFilters, sort: value.sort })),
     deleteResponse: (response: string) =>
       run("delete", async () => {
         await api(`${base}/${response}`, "DELETE");

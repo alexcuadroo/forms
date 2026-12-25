@@ -65,7 +65,7 @@ test("si la sesión vence al guardar, conserva el borrador y ofrece iniciar sesi
   open();
   const title = screen.getByLabelText<HTMLInputElement>("Título de la ficha");
   fireEvent.change(title, { target: { value: "Trabajo sin guardar" } });
-  fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+  fireEvent.click(screen.getByRole("button", { name: "Guardar borrador" }));
   await screen.findByText(/Tu sesión venció/);
   expect(screen.getByText("Iniciar sesión")).toBeTruthy();
   await waitFor(() => expect(screen.getByText("Cambios sin guardar")).toBeTruthy());
